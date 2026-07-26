@@ -1,0 +1,18 @@
+ZHENG MARKETPLACE — SAMPLE DOCUMENT TEMPLATE
+============================================
+Title: Canada Proof of Address (Editable Template)
+
+This is a demo template file for pay-to-download testing.
+Replace this file in Admin → Services with your real editable template
+(PDF / DOCX / ZIP) before selling.
+
+Instructions for buyer:
+1. Download after payment is confirmed
+2. Edit the template with your details
+3. Use it for your verification flow
+
+Placeholder fields:
+- Full legal name: ____________________________
+- Address line 1: ____________________________
+- City / Province / Postal code: ______________
+- Document date: _____________________________
