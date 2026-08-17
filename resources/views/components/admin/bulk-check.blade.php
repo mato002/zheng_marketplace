@@ -1,7 +1,6 @@
-@aware(['bulkFormId'])
-
 @props([
     'id',
+    'form' => null,
 ])
 
 <td {{ $attributes->merge(['class' => 'px-4 py-4 w-10']) }} onclick="event.stopPropagation()">
@@ -9,7 +8,7 @@
         type="checkbox"
         name="ids[]"
         value="{{ $id }}"
-        @if(! empty($bulkFormId)) form="{{ $bulkFormId }}" @endif
+        @if($form) form="{{ $form }}" @endif
         data-bulk-check
         class="rounded border-border text-primary focus:ring-primary"
         aria-label="Select row"

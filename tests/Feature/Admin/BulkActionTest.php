@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Category;
+use App\Models\Country;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,5 +67,32 @@ class BulkActionTest extends TestCase
 
         $response->assertRedirect();
         $this->assertSame('active', $service->fresh()->status);
+    }
+
+    public function test_admin_can_bulk_publish_countries(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $first = Country::query()->create([
+            'name' => 'Albania',
+            'iso_code' => 'AL',
+            'is_active' => false,
+        ]);
+
+        $second = Country::query()->create([
+            'name' => 'Algeria',
+            'iso_code' => 'DZ',
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.bulk', 'countries'), [
+            'action' => 'publish',
+            'ids' => [$first->id, $second->id],
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $this->assertSame(1, (int) $first->fresh()->is_active);
+        $this->assertSame(1, (int) $second->fresh()->is_active);
     }
 }

@@ -63,8 +63,33 @@ document.addEventListener('alpine:init', () => {
         formId,
         count: 0,
         action: '',
+        init() {
+            this.$nextTick(() => this.wireCheckboxes());
+        },
         rootEl() {
             return this.$refs.bulkTable ?? this.$el;
+        },
+        wireCheckboxes() {
+            this.rootEl()?.querySelectorAll('[data-bulk-check]').forEach((checkbox) => {
+                checkbox.setAttribute('form', this.formId);
+            });
+        },
+        syncIdsToForm() {
+            const form = this.$refs.bulkForm;
+            if (!form) {
+                return;
+            }
+
+            form.querySelectorAll('input[data-bulk-sync-id]').forEach((input) => input.remove());
+
+            this.rootEl()?.querySelectorAll('[data-bulk-check]:checked').forEach((checkbox) => {
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'ids[]';
+                hidden.value = checkbox.value;
+                hidden.dataset.bulkSyncId = '1';
+                form.appendChild(hidden);
+            });
         },
         refreshCount() {
             this.count = this.rootEl()?.querySelectorAll('[data-bulk-check]:checked').length ?? 0;
@@ -82,6 +107,11 @@ document.addEventListener('alpine:init', () => {
                 header.checked = false;
             }
             this.action = '';
+        },
+        finalizeSubmit() {
+            this.wireCheckboxes();
+            this.syncIdsToForm();
+            this.$refs.bulkForm?.submit();
         },
         submitBulk(event) {
             this.refreshCount();
@@ -117,14 +147,17 @@ document.addEventListener('alpine:init', () => {
                     cancelButtonText: 'Cancel',
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        this.$refs.bulkForm.submit();
+                        this.finalizeSubmit();
                     }
                 });
 
                 return false;
             }
 
-            return true;
+            event.preventDefault();
+            this.finalizeSubmit();
+
+            return false;
         },
     }));
 

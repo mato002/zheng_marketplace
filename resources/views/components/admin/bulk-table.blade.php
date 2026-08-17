@@ -13,6 +13,7 @@
     <div
         x-data="adminBulkForm(@js($bulkFormId))"
         x-on:change="refreshCount()"
+        data-bulk-form-id="{{ $bulkFormId }}"
     >
         <form
             id="{{ $bulkFormId }}"
