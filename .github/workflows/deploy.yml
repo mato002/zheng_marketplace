@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   web-deploy:
@@ -30,6 +31,9 @@ jobs:
         server: ${{ secrets.FTP_SERVER }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || 21 }}
+        security: loose
         local-dir: ./
         server-dir: ./
         timeout: 600000
@@ -71,6 +75,9 @@ jobs:
         server: ${{ secrets.FTP_SERVER }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || 21 }}
+        security: loose
         local-dir: public/
         server-dir: public_html/
         timeout: 600000

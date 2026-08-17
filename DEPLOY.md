@@ -74,29 +74,76 @@ The workflow in `.github/workflows/deploy.yml`:
 
 This works on **FTP-only cPanel** — no SSH or Terminal required.
 
-#### One-time setup on production `.env`
+#### Fix `530 Login authentication failed`
 
-Generate a long random string (32+ characters) and add:
+Every failed run stopped at FTP login — GitHub secrets are wrong, missing, or the protocol does not match cPanel.
+
+**Step 1 — Get exact values from cPanel**
+
+1. Log in to **cPanel**
+2. Go to **Files → FTP Accounts**
+3. Click **Configure FTP Client** on your account
+4. Copy **FTP Server**, **Username**, and reset the password if unsure
+
+Typical values:
+
+| Field | Example |
+|-------|---------|
+| FTP Server | `ftp.zhengkyc.com` or server hostname |
+| Username | cPanel user (`zhenhlkl`) **or** full FTP login (`info@zhengkyc.com`) — use exactly what cPanel shows |
+| Password | The FTP account password (not necessarily your cPanel login password) |
+
+**Step 2 — Test in FileZilla first**
+
+Connect with the same host, username, and password:
+
+- Try **FTPS (explicit)** on port **21** first (workflow default)
+- If that fails, try plain **FTP** on port **21**
+
+If FileZilla cannot connect, fix credentials in cPanel first.
+
+**Step 3 — Add GitHub secrets**
+
+Repo → **Settings → Secrets and variables → Actions → Secrets**
+
+| Secret | Value |
+|--------|--------|
+| `FTP_SERVER` | Hostname only, e.g. `ftp.zhengkyc.com` (no `ftp://` prefix) |
+| `FTP_USERNAME` | Exact username from cPanel |
+| `FTP_PASSWORD` | Exact FTP password — re-type manually, no extra spaces |
+
+**Step 4 — Protocol variable (if FTPS fails)**
+
+Repo → **Settings → Secrets and variables → Actions → Variables**
+
+| Variable | Value | When |
+|----------|--------|------|
+| `FTP_PROTOCOL` | `ftp` | If FileZilla only works with plain FTP |
+| `FTP_PROTOCOL` | `ftps` | Default — encrypted FTP on port 21 |
+| `FTP_PORT` | `21` | Usually 21 |
+
+**Step 5 — Re-run**
+
+Actions → **Deploy Laravel via FTP** → **Run workflow**
+
+#### Optional: auto migrations after deploy
+
+Add to production `.env`:
 
 ```env
 DEPLOY_TOKEN=your-long-random-secret-here
 ```
 
-Then clear config cache in cPanel **PHP / File Manager** is not enough — after first upload of this code, run migrations once manually in phpMyAdmin if needed, then add the token. On the next deploy, GitHub will call the hook.
+GitHub secrets:
 
-#### GitHub secrets (Settings → Secrets and variables → Actions)
+| Secret | Value |
+|--------|--------|
+| `DEPLOY_HOOK_URL` | `https://zhengkyc.com/_deploy/run` |
+| `DEPLOY_TOKEN` | Same string as production `.env` |
 
-| Secret | Example | Notes |
-|--------|---------|--------|
-| `FTP_SERVER` | `ftp.zhengkyc.com` | Already used |
-| `FTP_USERNAME` | cPanel username | Already used |
-| `FTP_PASSWORD` | cPanel password | Already used |
-| `DEPLOY_HOOK_URL` | `https://zhengkyc.com/_deploy/run` | Full URL to the deploy hook |
-| `DEPLOY_TOKEN` | Same value as production `DEPLOY_TOKEN` | Must match exactly |
+If these are missing, deploy still uploads files but skips migrations.
 
-If `DEPLOY_HOOK_URL` or `DEPLOY_TOKEN` is missing, deploy still uploads files but skips migrations (same as before).
-
-**Security:** The route returns 404 when `DEPLOY_TOKEN` is not set. With a strong token, only GitHub (or you with the secret) can trigger migrations.
+**Security:** Wrong token → 403. No token in `.env` → 404.
 
 ## 3. Queue worker (required)
 
