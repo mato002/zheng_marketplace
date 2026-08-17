@@ -79,3 +79,23 @@ jobs:
           storage
           .htaccess
           index.php
+
+    # 7. Run migrations + refresh caches over SSH (requires cPanel/SSH access)
+    - name: Run migrations and optimize on server
+      if: vars.DEPLOY_PATH != ''
+      uses: appleboy/ssh-action@v1.2.2
+      env:
+        PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        password: ${{ secrets.SSH_PASSWORD }}
+        port: ${{ vars.SSH_PORT || '22' }}
+        script_stop: true
+        command_timeout: 5m
+        envs: PHP_BIN
+        script: |
+          set -e
+          cd "${{ vars.DEPLOY_PATH }}"
+          bash scripts/post-deploy.sh

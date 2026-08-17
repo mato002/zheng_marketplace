@@ -43,6 +43,10 @@ Alternatively use cPanel **Connect Devices** → SMTP settings exactly as shown 
 
 ## 2. Install & migrate
 
+On each push to `main`, GitHub Actions can run migrations automatically after FTP deploy (see **Automated deploy** below).
+
+Manual first-time / fallback commands on the server:
+
 ```bash
 composer install --no-dev --optimize-autoloader
 php artisan key:generate   # only if APP_KEY empty
@@ -52,6 +56,45 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 ```
+
+Or run the bundled script from the app root:
+
+```bash
+bash scripts/post-deploy.sh
+```
+
+### Automated deploy (GitHub Actions)
+
+The workflow in `.github/workflows/deploy.yml`:
+
+1. Builds frontend assets
+2. FTP syncs the Laravel app
+3. FTP syncs compiled assets to `public_html/` (never overwrites live `index.php`)
+4. **SSH:** runs `scripts/post-deploy.sh` → `migrate --force` + cache refresh
+
+#### GitHub secrets (Settings → Secrets and variables → Actions)
+
+| Secret | Example | Notes |
+|--------|---------|--------|
+| `FTP_SERVER` | `ftp.zhengkyc.com` | Already used |
+| `FTP_USERNAME` | cPanel username | Already used |
+| `FTP_PASSWORD` | cPanel password | Already used |
+| `SSH_HOST` | `zhengkyc.com` or server IP | Enable **SSH Access** in cPanel |
+| `SSH_USERNAME` | cPanel username | Usually same as FTP user |
+| `SSH_PASSWORD` | cPanel password | Use this **or** `SSH_PRIVATE_KEY` |
+| `SSH_PRIVATE_KEY` | `-----BEGIN OPENSSH PRIVATE KEY-----...` | Optional; paste full private key |
+
+#### GitHub variables (Settings → Secrets and variables → Actions → Variables)
+
+| Variable | Example | Notes |
+|----------|---------|--------|
+| `DEPLOY_PATH` | `/home/zhenhlkl/zheng-marketplace` | Absolute path to Laravel root on server (where `artisan` lives) |
+| `SSH_PORT` | `22` | Optional; default `22` |
+| `PHP_BIN` | `php` | Optional; use `/usr/local/bin/ea-php82` if `php` is not found over SSH |
+
+If `DEPLOY_PATH` is empty, the SSH step is skipped and you must migrate manually.
+
+To find `DEPLOY_PATH` in cPanel: **Terminal** → `pwd` while inside the folder that contains `artisan`.
 
 ## 3. Queue worker (required)
 
