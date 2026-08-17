@@ -24,6 +24,7 @@
 
     <x-admin.data-toolbar resource="users" :paginator="$users" placeholder="Search users by name or email..." />
 
+    <x-admin.bulk-table resource="users">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="p-4 border-b border-border bg-gray-50 flex justify-between items-center">
             <h3 class="font-semibold text-primary-text">All Users</h3>
@@ -32,6 +33,7 @@
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">User</th>
                         <th scope="col" class="px-6 py-4">Role</th>
                         <th scope="col" class="px-6 py-4">Status</th>
@@ -42,6 +44,7 @@
                 <tbody>
                     @forelse($users as $user)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$user->id" />
                             <td class="px-6 py-4">
                                 <div class="font-medium text-primary-text">{{ $user->name }}</div>
                                 <div class="text-xs text-secondary-text mt-1">{{ $user->email }}</div>
@@ -77,7 +80,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
                                 No users found.
                             </td>
                         </tr>
@@ -91,6 +94,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <x-modal name="create-user" :show="old('_form_type') === 'create_user'" focusable>
         <form action="{{ route('admin.users.store') }}" method="POST" class="p-6">

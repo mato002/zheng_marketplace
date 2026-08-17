@@ -23,11 +23,13 @@
 
     <x-admin.data-toolbar resource="pages" :paginator="$pages" placeholder="Search page titles, slugs or content..." />
 
+    <x-admin.bulk-table resource="pages">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Title</th>
                         <th scope="col" class="px-6 py-4">URL</th>
                         <th scope="col" class="px-6 py-4 text-center">Status</th>
@@ -45,25 +47,16 @@
                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href='{{ route('admin.pages.show', $page) }}'; }"
                             title="Open {{ $page->title }}"
                         >
+                            <x-admin.bulk-check :id="$page->id" />
                             <td class="px-6 py-4 font-medium text-primary-text">
                                 <a href="{{ route('admin.pages.show', $page) }}" class="hover:text-primary transition">{{ $page->title }}</a>
                             </td>
                             <td class="px-6 py-4 text-secondary-text font-mono text-xs">/p/{{ $page->slug }}</td>
                             <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
-                                <form action="{{ route('admin.pages.visibility', $page) }}" method="POST" class="inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button
-                                        type="submit"
-                                        class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium border transition {{ $page->is_active ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' : 'bg-secondary-text/10 text-secondary-text border-border hover:bg-gray-200' }}"
-                                        title="{{ $page->is_active ? 'Click to hide from website' : 'Click to publish on website' }}"
-                                    >
-                                        <span class="relative inline-flex h-4 w-7 rounded-full transition {{ $page->is_active ? 'bg-success' : 'bg-gray-300' }}">
-                                            <span class="absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all {{ $page->is_active ? 'left-3.5' : 'left-0.5' }}"></span>
-                                        </span>
-                                        {{ $page->is_active ? 'Published' : 'Hidden' }}
-                                    </button>
-                                </form>
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.pages.visibility', $page)"
+                                    :published="$page->is_active"
+                                />
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">{{ $page->updated_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4 text-right" onclick="event.stopPropagation()">
@@ -94,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-secondary-text">
+                            <td colspan="6" class="px-6 py-12 text-center text-secondary-text">
                                 <p class="mb-4">No pages yet.</p>
                                 <a href="{{ route('admin.pages.create') }}" class="inline-flex px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition font-medium text-sm">Create your first page</a>
                             </td>
@@ -109,6 +102,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Quick Create Modal -->
     <x-modal name="create-page" :show="old('_form_type') === 'create_page'" focusable maxWidth="3xl">

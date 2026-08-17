@@ -13,11 +13,13 @@
 
     <x-admin.data-toolbar resource="orders" :paginator="$orders" placeholder="Search orders, customers or transactions..." />
 
+    <x-admin.bulk-table resource="orders">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Order</th>
                         <th scope="col" class="px-6 py-4">Buyer</th>
                         <th scope="col" class="px-6 py-4">Amount</th>
@@ -31,6 +33,7 @@
                 <tbody>
                     @forelse($orders as $order)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$order->id" />
                             <td class="px-6 py-4 font-medium text-primary-text">
                                 {{ $order->order_number ?? '#'.$order->id }}
                             </td>
@@ -67,7 +70,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="9" class="px-6 py-8 text-center text-secondary-text">
                                 No orders found.
                             </td>
                         </tr>
@@ -81,4 +84,5 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 </x-app-layout>

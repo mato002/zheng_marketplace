@@ -9,6 +9,7 @@ use App\Http\Controllers\Frontend\ContactController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\AccountController;
 use App\Http\Controllers\Frontend\OrderLookupController;
+use App\Http\Controllers\Admin\BulkActionController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CountryController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -72,7 +73,7 @@ Route::get('/countries', [PublicCountryController::class, 'index'])->name('count
 Route::get('/countries/{iso_code}', [PublicCountryController::class, 'show'])->name('countries.show');
 
 Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
-Route::post('/contact', [ContactController::class, 'submit'])->name('contact.submit');
+Route::post('/contact', [ContactController::class, 'submit'])->middleware('throttle:6,1')->name('contact.submit');
 
 Route::get('/p/{slug}', [FrontendPageController::class, 'show'])->name('pages.show');
 
@@ -84,9 +85,13 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
         ->whereIn('format', ['csv', 'pdf'])
         ->name('exports');
 
+    Route::post('bulk/{resource}', BulkActionController::class)->name('bulk');
+
+    Route::patch('categories/{category}/visibility', [CategoryController::class, 'toggleVisibility'])->name('categories.visibility');
     Route::resource('categories', CategoryController::class);
     Route::get('countries/catalog/search', [CountryController::class, 'catalog'])->name('countries.catalog');
     Route::post('countries/import-all', [CountryController::class, 'importAll'])->name('countries.import-all');
+    Route::patch('countries/{country}/visibility', [CountryController::class, 'toggleVisibility'])->name('countries.visibility');
     Route::resource('countries', CountryController::class);
     Route::patch('hero-slides/{heroSlide}/toggle', [HeroSlideController::class, 'toggle'])->name('hero-slides.toggle');
     Route::resource('hero-slides', HeroSlideController::class)
@@ -95,6 +100,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::patch('pages/{page}/visibility', [AdminPageController::class, 'toggleVisibility'])->name('pages.visibility');
     Route::resource('pages', AdminPageController::class);
     Route::resource('users', UserController::class)->except(['create', 'show']);
+    Route::patch('services/{service}/visibility', [ServiceController::class, 'toggleVisibility'])->name('services.visibility');
     Route::resource('services', ServiceController::class);
     Route::delete('services/{service}/gallery/{galleryImage}', [ServiceController::class, 'destroyGalleryImage'])->name('services.gallery.destroy');
     Route::get('services/{service}/document', [ServiceController::class, 'downloadDocument'])->name('services.document.download');
@@ -104,8 +110,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::resource('tickets', TicketController::class)->except(['create', 'store', 'edit', 'destroy']);
     Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
     
+    Route::patch('buy-requests/{buyRequest}/visibility', [BuyRequestController::class, 'toggleVisibility'])->name('buy-requests.visibility');
     Route::resource('buy-requests', BuyRequestController::class);
+    Route::patch('reviews/{review}/visibility', [ReviewController::class, 'toggleVisibility'])->name('reviews.visibility');
     Route::resource('reviews', ReviewController::class)->except(['create', 'store', 'show']);
+    Route::delete('leads/{lead}/duplicates', [LeadController::class, 'destroyDuplicates'])->name('leads.duplicates.destroy');
     Route::resource('leads', LeadController::class)->except(['create', 'store', 'edit']);
     
     Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');

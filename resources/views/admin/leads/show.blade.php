@@ -10,13 +10,25 @@
                 </h2>
             </div>
             
-            <form action="{{ route('admin.leads.destroy', $lead) }}" method="POST" class="require-confirm" data-confirm-title="Delete lead?" data-confirm-text="This inquiry will be permanently removed." data-confirm-button="Yes, delete">
+            <div class="flex items-center gap-2">
+                @if($duplicateCount > 1)
+                    <form action="{{ route('admin.leads.duplicates.destroy', $lead) }}" method="POST" class="require-confirm" data-confirm-title="Delete duplicate leads?" data-confirm-text="This will permanently delete all {{ $duplicateCount }} leads with the name &quot;{{ $lead->name }}&quot;, including this one." data-confirm-button="Yes, delete all">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-danger border border-danger/30 hover:bg-danger/10 px-4 py-2 rounded-lg transition font-medium text-sm">
+                            Delete all {{ $duplicateCount }} with this name
+                        </button>
+                    </form>
+                @endif
+
+                <form action="{{ route('admin.leads.destroy', $lead) }}" method="POST" class="require-confirm" data-confirm-title="Delete lead?" data-confirm-text="This inquiry will be permanently removed." data-confirm-button="Yes, delete">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="text-danger border border-danger/30 hover:bg-danger/10 px-4 py-2 rounded-lg transition font-medium text-sm">
                     Delete Lead
                 </button>
-            </form>
+                </form>
+            </div>
         </div>
     </x-slot>
 
@@ -81,10 +93,17 @@
                             <option value="negotiating" {{ $lead->status === 'negotiating' ? 'selected' : '' }}>Negotiating</option>
                             <option value="completed" {{ $lead->status === 'completed' ? 'selected' : '' }}>Completed</option>
                             <option value="closed" {{ $lead->status === 'closed' ? 'selected' : '' }}>Closed</option>
+                            <option value="spam" {{ $lead->status === 'spam' ? 'selected' : '' }}>Spam</option>
                         </select>
                         <button type="submit" class="bg-primary text-white px-4 py-2 rounded-lg text-sm hover:bg-primary-hover transition">Save</button>
                     </div>
                 </form>
+
+                @if($duplicateCount > 1)
+                    <div class="mb-6 p-4 rounded-lg border border-danger/20 bg-danger/5 text-sm text-danger">
+                        <strong>{{ $duplicateCount }} leads</strong> share this name. Use the button above to remove them all at once, or search by name on the leads list and bulk-delete.
+                    </div>
+                @endif
 
                 <h3 class="text-xs text-secondary-text uppercase tracking-wider font-semibold mb-4">Contact Information</h3>
                 
@@ -115,9 +134,17 @@
                     </div>
                 </div>
 
-                <div class="mt-8 pt-6 border-t border-border">
-                    <div class="text-xs text-secondary-text mb-1">Submitted On</div>
-                    <div class="font-medium text-dark">{{ $lead->created_at->format('M d, Y h:i A') }}</div>
+                <div class="mt-8 pt-6 border-t border-border space-y-4">
+                    <div>
+                        <div class="text-xs text-secondary-text mb-1">Submitted On</div>
+                        <div class="font-medium text-dark">{{ $lead->created_at->format('M d, Y h:i A') }}</div>
+                    </div>
+                    @if($lead->ip_address)
+                        <div>
+                            <div class="text-xs text-secondary-text mb-1">IP Address</div>
+                            <div class="font-medium text-dark font-mono text-sm">{{ $lead->ip_address }}</div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

@@ -7,6 +7,7 @@ use App\Models\BuyRequest;
 use App\Models\Category;
 use App\Models\Country;
 use App\Support\AdminTable;
+use App\Support\AdminVisibility;
 use App\Support\StoredUpload;
 use Illuminate\Http\Request;
 
@@ -87,6 +88,22 @@ class BuyRequestController extends Controller
         }
 
         return redirect()->route('admin.buy-requests.index')->with('success', 'Buy Request updated successfully.');
+    }
+
+    public function toggleVisibility(BuyRequest $buyRequest)
+    {
+        if ($buyRequest->status === 'fulfilled') {
+            return back()->with('error', 'Fulfilled buy requests cannot be republished from here. Edit the record if needed.');
+        }
+
+        $buyRequest->update([
+            'status' => AdminVisibility::toggleActiveStatus($buyRequest->status),
+        ]);
+
+        return AdminVisibility::flashToggleResult(
+            $buyRequest->title,
+            AdminVisibility::isPublishedStatus($buyRequest->status)
+        );
     }
 
     public function destroy(BuyRequest $buyRequest)

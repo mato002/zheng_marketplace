@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('contact_handle');
             $table->text('message');
             $table->string('attachment_path')->nullable();
-            $table->enum('status', ['new', 'contacted', 'negotiating', 'completed', 'closed'])->default('new');
+            $table->enum('status', ['new', 'contacted', 'negotiating', 'completed', 'closed', 'spam'])->default('new');
             $table->text('admin_notes')->nullable();
             $table->timestamps();
         });

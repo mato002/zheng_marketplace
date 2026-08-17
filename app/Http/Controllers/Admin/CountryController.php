@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Country;
 use App\Support\AdminTable;
+use App\Support\AdminVisibility;
 use App\Support\CountryCatalog;
 use App\Support\StoredUpload;
 use Illuminate\Http\JsonResponse;
@@ -137,6 +138,13 @@ class CountryController extends Controller
         }
 
         return redirect()->route('admin.countries.index')->with('success', 'Country updated successfully.');
+    }
+
+    public function toggleVisibility(Country $country)
+    {
+        $country->update(['is_active' => ! $country->is_active]);
+
+        return AdminVisibility::flashToggleResult($country->name, $country->is_active);
     }
 
     public function destroy(Country $country)

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Support\AdminTable;
+use App\Support\AdminVisibility;
 use App\Support\StoredUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -119,6 +120,13 @@ class CategoryController extends Controller
         }
 
         return redirect()->route('admin.categories.index')->with('success', 'Category updated successfully.');
+    }
+
+    public function toggleVisibility(Category $category)
+    {
+        $category->update(['is_active' => ! $category->is_active]);
+
+        return AdminVisibility::flashToggleResult($category->name, $category->is_active);
     }
 
     public function destroy(Category $category)

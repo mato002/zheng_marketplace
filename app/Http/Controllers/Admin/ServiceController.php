@@ -9,6 +9,7 @@ use App\Models\Service;
 use App\Models\ServiceGalleryImage;
 use App\Models\User;
 use App\Support\AdminTable;
+use App\Support\AdminVisibility;
 use App\Support\StoredUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -265,6 +266,18 @@ class ServiceController extends Controller
         }
 
         return redirect()->route('admin.services.index')->with('success', 'Service updated successfully.');
+    }
+
+    public function toggleVisibility(Service $service)
+    {
+        $service->update([
+            'status' => AdminVisibility::toggleActiveStatus($service->status),
+        ]);
+
+        return AdminVisibility::flashToggleResult(
+            $service->title,
+            AdminVisibility::isPublishedStatus($service->status)
+        );
     }
 
     public function destroy(Service $service)

@@ -13,21 +13,24 @@
 
     <x-admin.data-toolbar resource="reviews" :paginator="$reviews" placeholder="Search reviewers, comments or services..." />
 
+    <x-admin.bulk-table resource="reviews">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Reviewer</th>
                         <th scope="col" class="px-6 py-4">Service</th>
                         <th scope="col" class="px-6 py-4">Rating</th>
-                        <th scope="col" class="px-6 py-4">Status</th>
+                        <th scope="col" class="px-6 py-4 text-center">Website</th>
                         <th scope="col" class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($reviews as $review)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$review->id" />
                             <td class="px-6 py-4 font-medium text-primary-text">
                                 {{ $review->reviewer_name }}
                             </td>
@@ -41,12 +44,13 @@
                                     {{ $review->rating }} <svg class="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
                                 </div>
                             </td>
-                            <td class="px-6 py-4">
-                                @if($review->is_approved)
-                                    <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Approved</span>
-                                @else
-                                    <span class="bg-warning/10 text-warning px-2.5 py-0.5 rounded-full text-xs font-medium border border-warning/20">Pending</span>
-                                @endif
+                            <td class="px-6 py-4 text-center">
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.reviews.visibility', $review)"
+                                    :published="$review->is_approved"
+                                    published-label="Visible"
+                                    hidden-label="Hidden"
+                                />
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end space-x-2">
@@ -65,7 +69,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
                                 No reviews found.
                             </td>
                         </tr>
@@ -79,6 +83,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Edit Modals -->
     @foreach($reviews as $review)

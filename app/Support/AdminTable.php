@@ -270,7 +270,7 @@ class AdminTable
                 'with' => ['service', 'buyRequest', 'country'],
                 'search' => ['customer_name', 'email', 'contact_handle', 'message', 'service.title', 'buyRequest.title'],
                 'filters' => [
-                    'status' => ['label' => 'Status', 'options' => ['new' => 'New', 'contacted' => 'Contacted', 'negotiating' => 'Negotiating', 'completed' => 'Completed', 'closed' => 'Closed']],
+                    'status' => ['label' => 'Status', 'options' => ['new' => 'New', 'contacted' => 'Contacted', 'negotiating' => 'Negotiating', 'completed' => 'Completed', 'closed' => 'Closed', 'spam' => 'Spam']],
                     'inquiry_type' => ['label' => 'Type', 'options' => ['buy' => 'Buying', 'sell' => 'Selling', 'question' => 'Question']],
                     'country_id' => ['label' => 'Country', 'options' => $countryOptions, 'quick_create' => 'country'],
                 ],

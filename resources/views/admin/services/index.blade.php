@@ -18,22 +18,25 @@
 
     <x-admin.data-toolbar resource="services" :paginator="$services" placeholder="Search services, categories or countries..." />
 
+    <x-admin.bulk-table resource="services">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Image</th>
                         <th scope="col" class="px-6 py-4">Title</th>
                         <th scope="col" class="px-6 py-4">Category</th>
                         <th scope="col" class="px-6 py-4">Price</th>
-                        <th scope="col" class="px-6 py-4">Status</th>
+                        <th scope="col" class="px-6 py-4 text-center">Website</th>
                         <th scope="col" class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($services as $service)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$service->id" />
                             <td class="px-6 py-4">
                                 @if($service->featured_image)
                                     <img src="{{ \App\Support\StoredUpload::publicUrl($service->featured_image) }}" alt="{{ $service->title }}" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-border">
@@ -63,17 +66,22 @@
                                     Contact
                                 @endif
                             </td>
-                            <td class="px-6 py-4">
-                                @if($service->status === 'active')
-                                    <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Active</span>
-                                @elseif($service->status === 'draft')
-                                    <span class="bg-warning/10 text-warning px-2.5 py-0.5 rounded-full text-xs font-medium border border-warning/20">Draft</span>
-                                @else
-                                    <span class="bg-secondary-text/10 text-secondary-text px-2.5 py-0.5 rounded-full text-xs font-medium border border-border">Archived</span>
+                            <td class="px-6 py-4 text-center">
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.services.visibility', $service)"
+                                    :published="$service->status === 'active'"
+                                />
+                                @if($service->status === 'draft')
+                                    <div class="mt-1 text-[10px] uppercase tracking-wide text-warning">Draft</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end space-x-2">
+                                    @if($service->status === 'active')
+                                        <a href="{{ route('services.show', $service->slug) }}" target="_blank" class="text-secondary-text hover:text-primary p-2 hover:bg-primary/10 rounded-lg transition" title="View on website">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                        </a>
+                                    @endif
                                     <button x-data x-on:click.prevent="$dispatch('open-modal', 'edit-service-{{ $service->id }}')" class="text-primary hover:text-primary-hover p-2 hover:bg-primary/10 rounded-lg transition">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                     </button>
@@ -89,7 +97,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="7" class="px-6 py-8 text-center text-secondary-text">
                                 No services found.
                             </td>
                         </tr>
@@ -103,6 +111,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Create Modal -->
     <x-modal name="create-service" :show="old('_form_type') === 'create_service'" focusable maxWidth="4xl">

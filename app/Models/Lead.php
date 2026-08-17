@@ -22,7 +22,13 @@ class Lead extends Model
         'attachment_path',
         'status',
         'admin_notes',
+        'ip_address',
     ];
+
+    public function scopeNotSpam($query)
+    {
+        return $query->where('status', '!=', 'spam');
+    }
 
     public function service()
     {

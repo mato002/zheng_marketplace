@@ -18,20 +18,23 @@
 
     <x-admin.data-toolbar resource="categories" :paginator="$categories" placeholder="Search categories..." />
 
+    <x-admin.bulk-table resource="categories">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Image</th>
                         <th scope="col" class="px-6 py-4">Name</th>
-                        <th scope="col" class="px-6 py-4">Status</th>
+                        <th scope="col" class="px-6 py-4 text-center">Website</th>
                         <th scope="col" class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($categories as $category)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$category->id" />
                             <td class="px-6 py-4">
                                 @if($categoryImageUrl = \App\Support\StoredUpload::publicUrl($category->image))
                                     <img src="{{ $categoryImageUrl }}" alt="{{ $category->name }}" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-border">
@@ -45,12 +48,11 @@
                                 {{ $category->name }}
                                 <div class="text-xs text-secondary-text font-normal mt-0.5">{{ $category->slug }}</div>
                             </td>
-                            <td class="px-6 py-4">
-                                @if($category->is_active)
-                                    <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Active</span>
-                                @else
-                                    <span class="bg-secondary-text/10 text-secondary-text px-2.5 py-0.5 rounded-full text-xs font-medium border border-border">Inactive</span>
-                                @endif
+                            <td class="px-6 py-4 text-center">
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.categories.visibility', $category)"
+                                    :published="$category->is_active"
+                                />
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end space-x-2">
@@ -69,7 +71,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="5" class="px-6 py-8 text-center text-secondary-text">
                                 No categories found.
                             </td>
                         </tr>
@@ -83,6 +85,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Create Modal -->
     <x-modal name="create-category" :show="old('_form_type') === 'create_category'" focusable>

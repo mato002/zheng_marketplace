@@ -36,11 +36,13 @@
         <!-- Services Tab -->
         <div x-show="tab === 'services'">
             <x-admin.data-toolbar resource="moderation-services" :paginator="$pendingServices" placeholder="Search pending services..." />
+            <x-admin.bulk-table resource="moderation-services">
             <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm text-left text-secondary-text">
                         <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                             <tr>
+                                <x-admin.bulk-check-all />
                                 <th scope="col" class="px-6 py-4">Service</th>
                                 <th scope="col" class="px-6 py-4">Price</th>
                                 <th scope="col" class="px-6 py-4">Date Submitted</th>
@@ -50,6 +52,7 @@
                         <tbody>
                             @forelse($pendingServices as $service)
                                 <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                                    <x-admin.bulk-check :id="$service->id" />
                                     <td class="px-6 py-4">
                                         <div class="font-medium text-primary-text">{{ $service->title }}</div>
                                         <div class="text-xs text-secondary-text mt-1">{{ $service->category->name ?? 'Uncategorized' }}</div>
@@ -76,7 +79,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-12 text-center">
+                                    <td colspan="5" class="px-6 py-12 text-center">
                                         <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
@@ -92,16 +95,19 @@
                     <div class="px-6 py-4 border-t border-border">{{ $pendingServices->links() }}</div>
                 @endif
             </div>
+            </x-admin.bulk-table>
         </div>
 
         <!-- Buy Requests Tab -->
         <div x-show="tab === 'requests'" style="display: none;">
             <x-admin.data-toolbar resource="moderation-requests" :paginator="$pendingBuyRequests" placeholder="Search pending buy requests..." />
+            <x-admin.bulk-table resource="moderation-requests">
             <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm text-left text-secondary-text">
                         <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                             <tr>
+                                <x-admin.bulk-check-all />
                                 <th scope="col" class="px-6 py-4">Request</th>
                                 <th scope="col" class="px-6 py-4">Budget</th>
                                 <th scope="col" class="px-6 py-4">Date Submitted</th>
@@ -111,6 +117,7 @@
                         <tbody>
                             @forelse($pendingBuyRequests as $request)
                                 <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                                    <x-admin.bulk-check :id="$request->id" />
                                     <td class="px-6 py-4">
                                         <div class="font-medium text-primary-text">{{ $request->title }}</div>
                                         <div class="text-xs text-secondary-text mt-1">{{ $request->category->name ?? 'Uncategorized' }}</div>
@@ -153,6 +160,7 @@
                     <div class="px-6 py-4 border-t border-border">{{ $pendingBuyRequests->links() }}</div>
                 @endif
             </div>
+            </x-admin.bulk-table>
         </div>
     </div>
 </x-app-layout>

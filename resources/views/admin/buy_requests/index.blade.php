@@ -16,23 +16,32 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="mb-4 bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-lg" role="alert">
+            <span class="block sm:inline">{{ session('error') }}</span>
+        </div>
+    @endif
+
     <x-admin.data-toolbar resource="buy-requests" :paginator="$buyRequests" placeholder="Search buy requests..." />
 
+    <x-admin.bulk-table resource="buy-requests">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Title</th>
                         <th scope="col" class="px-6 py-4">Category</th>
                         <th scope="col" class="px-6 py-4">Budget</th>
-                        <th scope="col" class="px-6 py-4">Status</th>
+                        <th scope="col" class="px-6 py-4 text-center">Website</th>
                         <th scope="col" class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($buyRequests as $request)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$request->id" />
                             <td class="px-6 py-4 font-medium text-primary-text">
                                 {{ $request->title }}
                             </td>
@@ -46,19 +55,24 @@
                                     <div class="text-xs text-secondary-text font-normal mt-0.5">Qty: {{ $request->quantity }}</div>
                                 @endif
                             </td>
-                            <td class="px-6 py-4">
-                                @if($request->status === 'active')
-                                    <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Active</span>
-                                @elseif($request->status === 'pending')
-                                    <span class="bg-warning/10 text-warning px-2.5 py-0.5 rounded-full text-xs font-medium border border-warning/20">Pending</span>
-                                @elseif($request->status === 'fulfilled')
-                                    <span class="bg-primary/10 text-primary px-2.5 py-0.5 rounded-full text-xs font-medium border border-primary/20">Fulfilled</span>
-                                @else
-                                    <span class="bg-secondary-text/10 text-secondary-text px-2.5 py-0.5 rounded-full text-xs font-medium border border-border">Archived</span>
+                            <td class="px-6 py-4 text-center">
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.buy-requests.visibility', $request)"
+                                    :published="$request->status === 'active'"
+                                    :disabled="$request->status === 'fulfilled'"
+                                    disabled-label="Fulfilled"
+                                />
+                                @if($request->status === 'pending')
+                                    <div class="mt-1 text-[10px] uppercase tracking-wide text-warning">Pending</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end space-x-2">
+                                    @if($request->status === 'active')
+                                        <a href="{{ route('buy-requests.show', $request) }}" target="_blank" class="text-secondary-text hover:text-primary p-2 hover:bg-primary/10 rounded-lg transition" title="View on website">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                        </a>
+                                    @endif
                                     <button x-data x-on:click.prevent="$dispatch('open-modal', 'edit-buy-request-{{ $request->id }}')" class="text-primary hover:text-primary-hover p-2 hover:bg-primary/10 rounded-lg transition">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                     </button>
@@ -74,7 +88,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
                                 No buy requests found.
                             </td>
                         </tr>
@@ -88,6 +102,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Create Modal -->
     <x-modal name="create-buy-request" :show="old('_form_type') === 'create_buy_request'" focusable maxWidth="3xl">

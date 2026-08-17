@@ -19,15 +19,19 @@
         </div>
     @endif
 
+    <x-admin.bulk-table resource="hero-slides">
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         @forelse($slides as $slide)
-            <article class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
-                <div class="relative h-52 bg-dark">
-                    @if($slide->imageUrl())
+            <article class="bg-white rounded-xl shadow-sm border border-border overflow-hidden relative">
+                <label class="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-white/95 px-2 py-1 shadow-sm border border-border">
+                    <input type="checkbox" name="ids[]" value="{{ $slide->id }}" form="bulk-form-hero-slides" data-bulk-check class="rounded border-border text-primary focus:ring-primary" aria-label="Select slide">
+                    <span class="text-[10px] font-semibold uppercase tracking-wide text-secondary-text">Select</span>
+                </label>
+                <div class="relative h-52 bg-dark">                    @if($slide->imageUrl())
                         <img src="{{ $slide->imageUrl() }}" alt="" class="w-full h-full object-cover opacity-70">
                     @endif
                     <div class="absolute inset-0 bg-gradient-to-t from-dark via-dark/30 to-transparent"></div>
-                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold {{ $slide->is_active ? 'bg-success text-white' : 'bg-gray-700 text-gray-200' }}">
+                    <div class="absolute top-3 left-28 px-2.5 py-1 rounded-full text-xs font-semibold {{ $slide->is_active ? 'bg-success text-white' : 'bg-gray-700 text-gray-200' }}">
                         {{ $slide->is_active ? 'Visible' : 'Hidden' }}
                     </div>
                     <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/90 text-primary-text">
@@ -44,16 +48,12 @@
                 <div class="p-5">
                     <p class="text-sm text-secondary-text min-h-10">{{ $slide->description ?: 'No description.' }}</p>
                     <div class="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
-                        <form action="{{ route('admin.hero-slides.toggle', $slide) }}" method="POST">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border border-border hover:bg-gray-50 transition">
-                                <span class="relative inline-flex h-4 w-7 rounded-full {{ $slide->is_active ? 'bg-success' : 'bg-gray-300' }}">
-                                    <span class="absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all {{ $slide->is_active ? 'left-3.5' : 'left-0.5' }}"></span>
-                                </span>
-                                {{ $slide->is_active ? 'Hide' : 'Show' }}
-                            </button>
-                        </form>
+                        <x-admin.visibility-toggle
+                            :action="route('admin.hero-slides.toggle', $slide)"
+                            :published="$slide->is_active"
+                            published-label="Visible"
+                            hidden-label="Hidden"
+                        />
 
                         <div class="flex items-center gap-2">
                             <a href="{{ route('admin.hero-slides.edit', $slide) }}" class="px-3 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition">Edit</a>
@@ -73,4 +73,5 @@
             </div>
         @endforelse
     </div>
+    </x-admin.bulk-table>
 </x-app-layout>

@@ -13,11 +13,13 @@
 
     <x-admin.data-toolbar resource="leads" :paginator="$leads" placeholder="Search leads, contacts or messages..." />
 
+    <x-admin.bulk-table resource="leads">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Date</th>
                         <th scope="col" class="px-6 py-4">Name</th>
                         <th scope="col" class="px-6 py-4">Contact</th>
@@ -29,6 +31,7 @@
                 <tbody>
                     @forelse($leads as $lead)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition {{ $lead->status === 'new' ? 'bg-primary/5' : '' }}">
+                            <x-admin.bulk-check :id="$lead->id" />
                             <td class="px-6 py-4 whitespace-nowrap">
                                 {{ $lead->created_at->format('M d, Y') }}
                             </td>
@@ -55,8 +58,10 @@
                                     <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Contacted</span>
                                 @elseif($lead->status === 'closed')
                                     <span class="bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-full text-xs font-medium border border-border">Closed</span>
-                                @else
+                                @elseif($lead->status === 'spam')
                                     <span class="bg-danger/10 text-danger px-2.5 py-0.5 rounded-full text-xs font-medium border border-danger/20">Spam</span>
+                                @else
+                                    <span class="bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-full text-xs font-medium border border-border capitalize">{{ $lead->status }}</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right">
@@ -69,7 +74,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="7" class="px-6 py-8 text-center text-secondary-text">
                                 No leads found.
                             </td>
                         </tr>
@@ -83,4 +88,5 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 </x-app-layout>

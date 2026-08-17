@@ -33,21 +33,24 @@
 
     <x-admin.data-toolbar resource="countries" :paginator="$countries" placeholder="Search countries or ISO codes..." />
 
+    <x-admin.bulk-table resource="countries">
     <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-secondary-text">
                 <thead class="text-xs text-primary-text uppercase bg-gray-50 border-b border-border">
                     <tr>
+                        <x-admin.bulk-check-all />
                         <th scope="col" class="px-6 py-4">Flag</th>
                         <th scope="col" class="px-6 py-4">Name</th>
                         <th scope="col" class="px-6 py-4">ISO Code</th>
-                        <th scope="col" class="px-6 py-4">Status</th>
+                        <th scope="col" class="px-6 py-4 text-center">Website</th>
                         <th scope="col" class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($countries as $country)
                         <tr class="bg-white border-b border-border hover:bg-gray-50 transition">
+                            <x-admin.bulk-check :id="$country->id" />
                             <td class="px-6 py-4">
                                 @if($country->flag)
                                     <img src="{{ $country->flag_url }}" alt="{{ $country->name }}" class="w-10 h-10 object-cover rounded shadow-sm border border-border">
@@ -63,15 +66,19 @@
                             <td class="px-6 py-4 text-secondary-text font-mono">
                                 {{ $country->iso_code }}
                             </td>
-                            <td class="px-6 py-4">
-                                @if($country->is_active)
-                                    <span class="bg-success/10 text-success px-2.5 py-0.5 rounded-full text-xs font-medium border border-success/20">Active</span>
-                                @else
-                                    <span class="bg-secondary-text/10 text-secondary-text px-2.5 py-0.5 rounded-full text-xs font-medium border border-border">Inactive</span>
-                                @endif
+                            <td class="px-6 py-4 text-center">
+                                <x-admin.visibility-toggle
+                                    :action="route('admin.countries.visibility', $country)"
+                                    :published="$country->is_active"
+                                />
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end space-x-2">
+                                    @if($country->is_active)
+                                        <a href="{{ route('countries.show', $country->iso_code) }}" target="_blank" class="text-secondary-text hover:text-primary p-2 hover:bg-primary/10 rounded-lg transition" title="View on website">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                        </a>
+                                    @endif
                                     <button x-data x-on:click.prevent="$dispatch('open-modal', 'edit-country-{{ $country->id }}')" class="text-primary hover:text-primary-hover p-2 hover:bg-primary/10 rounded-lg transition">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                     </button>
@@ -87,7 +94,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-secondary-text">
+                            <td colspan="6" class="px-6 py-8 text-center text-secondary-text">
                                 No countries found.
                             </td>
                         </tr>
@@ -101,6 +108,7 @@
             </div>
         @endif
     </div>
+    </x-admin.bulk-table>
 
     <!-- Create Modal -->
     <x-modal name="create-country" :show="old('_form_type') === 'create_country'" focusable>

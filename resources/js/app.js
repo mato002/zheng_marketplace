@@ -59,6 +59,75 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    Alpine.data('adminBulkForm', (formId) => ({
+        formId,
+        count: 0,
+        action: '',
+        rootEl() {
+            return this.$refs.bulkTable ?? this.$el;
+        },
+        refreshCount() {
+            this.count = this.rootEl()?.querySelectorAll('[data-bulk-check]:checked').length ?? 0;
+        },
+        toggleAll(checked) {
+            this.rootEl()?.querySelectorAll('[data-bulk-check]').forEach((checkbox) => {
+                checkbox.checked = checked;
+            });
+            this.refreshCount();
+        },
+        clearSelection() {
+            this.toggleAll(false);
+            const header = this.rootEl()?.querySelector('[data-bulk-check-all]');
+            if (header) {
+                header.checked = false;
+            }
+            this.action = '';
+        },
+        submitBulk(event) {
+            this.refreshCount();
+
+            if (this.count === 0) {
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Select items first',
+                        text: 'Choose one or more rows before applying a bulk action.',
+                    });
+                }
+
+                return false;
+            }
+
+            if (!this.action) {
+                return false;
+            }
+
+            const destructive = ['delete', 'ban', 'cancel'].includes(this.action);
+
+            if (destructive && window.Swal) {
+                event.preventDefault();
+                Swal.fire({
+                    title: 'Apply bulk action?',
+                    text: `This will ${this.action} ${this.count} selected item(s).`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#f9561f',
+                    cancelButtonColor: '#4b5563',
+                    confirmButtonText: 'Yes, apply',
+                    cancelButtonText: 'Cancel',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        this.$refs.bulkForm.submit();
+                    }
+                });
+
+                return false;
+            }
+
+            return true;
+        },
+    }));
+
     Alpine.data('quickCreateForm', (type, url) => ({
         type,
         url,

@@ -40,7 +40,7 @@ class DashboardController extends Controller
 
         $revenueAllTime = (float) Order::whereIn('status', ['paid', 'completed'])->sum('amount');
 
-        $recentLeads = Lead::with('service')->latest()->take(6)->get();
+        $recentLeads = Lead::notSpam()->with('service')->latest()->take(6)->get();
         $recentOrders = Order::with('service')->latest()->take(6)->get();
         $recentTickets = Ticket::with('user')->latest()->take(6)->get();
 

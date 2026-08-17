@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Review;
 use App\Support\AdminTable;
+use App\Support\AdminVisibility;
 use Illuminate\Http\Request;
 
 class ReviewController extends Controller
@@ -33,6 +34,15 @@ class ReviewController extends Controller
         $review->update($validated);
 
         return redirect()->route('admin.reviews.index')->with('success', 'Review updated successfully.');
+    }
+
+    public function toggleVisibility(Review $review)
+    {
+        $review->update(['is_approved' => ! $review->is_approved]);
+
+        $label = $review->reviewer_name.' review';
+
+        return AdminVisibility::flashToggleResult($label, $review->is_approved);
     }
 
     public function destroy(Review $review)

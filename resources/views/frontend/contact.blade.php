@@ -35,6 +35,12 @@
                 <div class="md:col-span-3 p-8 sm:p-10">
                     <form action="{{ route('contact.submit') }}" method="POST">
                         @csrf
+
+                        {{-- Honeypot: hidden from humans, bots often fill it --}}
+                        <div class="absolute left-[-9999px]" aria-hidden="true">
+                            <label for="website">Website</label>
+                            <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+                        </div>
                         
                         @if(request('service_id'))
                             <input type="hidden" name="service_id" value="{{ request('service_id') }}">
