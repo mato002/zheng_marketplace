@@ -63,14 +63,26 @@ Or run the bundled script from the app root:
 bash scripts/post-deploy.sh
 ```
 
-### Automated deploy (GitHub Actions)
+### Automated deploy (GitHub Actions — no SSH)
 
 The workflow in `.github/workflows/deploy.yml`:
 
 1. Builds frontend assets
 2. FTP syncs the Laravel app
 3. FTP syncs compiled assets to `public_html/` (never overwrites live `index.php`)
-4. **SSH:** runs `scripts/post-deploy.sh` → `migrate --force` + cache refresh
+4. **HTTPS hook:** calls `POST /_deploy/run` → `migrate --force` + cache refresh
+
+This works on **FTP-only cPanel** — no SSH or Terminal required.
+
+#### One-time setup on production `.env`
+
+Generate a long random string (32+ characters) and add:
+
+```env
+DEPLOY_TOKEN=your-long-random-secret-here
+```
+
+Then clear config cache in cPanel **PHP / File Manager** is not enough — after first upload of this code, run migrations once manually in phpMyAdmin if needed, then add the token. On the next deploy, GitHub will call the hook.
 
 #### GitHub secrets (Settings → Secrets and variables → Actions)
 
@@ -79,22 +91,12 @@ The workflow in `.github/workflows/deploy.yml`:
 | `FTP_SERVER` | `ftp.zhengkyc.com` | Already used |
 | `FTP_USERNAME` | cPanel username | Already used |
 | `FTP_PASSWORD` | cPanel password | Already used |
-| `SSH_HOST` | `zhengkyc.com` or server IP | Enable **SSH Access** in cPanel |
-| `SSH_USERNAME` | cPanel username | Usually same as FTP user |
-| `SSH_PASSWORD` | cPanel password | Use this **or** `SSH_PRIVATE_KEY` |
-| `SSH_PRIVATE_KEY` | `-----BEGIN OPENSSH PRIVATE KEY-----...` | Optional; paste full private key |
+| `DEPLOY_HOOK_URL` | `https://zhengkyc.com/_deploy/run` | Full URL to the deploy hook |
+| `DEPLOY_TOKEN` | Same value as production `DEPLOY_TOKEN` | Must match exactly |
 
-#### GitHub variables (Settings → Secrets and variables → Actions → Variables)
+If `DEPLOY_HOOK_URL` or `DEPLOY_TOKEN` is missing, deploy still uploads files but skips migrations (same as before).
 
-| Variable | Example | Notes |
-|----------|---------|--------|
-| `DEPLOY_PATH` | `/home/zhenhlkl/zheng-marketplace` | Absolute path to Laravel root on server (where `artisan` lives) |
-| `SSH_PORT` | `22` | Optional; default `22` |
-| `PHP_BIN` | `php` | Optional; use `/usr/local/bin/ea-php82` if `php` is not found over SSH |
-
-If `DEPLOY_PATH` is empty, the SSH step is skipped and you must migrate manually.
-
-To find `DEPLOY_PATH` in cPanel: **Terminal** → `pwd` while inside the folder that contains `artisan`.
+**Security:** The route returns 404 when `DEPLOY_TOKEN` is not set. With a strong token, only GitHub (or you with the secret) can trigger migrations.
 
 ## 3. Queue worker (required)
 

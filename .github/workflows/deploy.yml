@@ -80,22 +80,17 @@ jobs:
           .htaccess
           index.php
 
-    # 7. Run migrations + refresh caches over SSH (requires cPanel/SSH access)
-    - name: Run migrations and optimize on server
-      if: vars.DEPLOY_PATH != ''
-      uses: appleboy/ssh-action@v1.2.2
+    # 7. Run migrations via HTTPS deploy hook (no SSH required)
+    - name: Run migrations on server
       env:
-        PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
-      with:
-        host: ${{ secrets.SSH_HOST }}
-        username: ${{ secrets.SSH_USERNAME }}
-        key: ${{ secrets.SSH_PRIVATE_KEY }}
-        password: ${{ secrets.SSH_PASSWORD }}
-        port: ${{ vars.SSH_PORT || '22' }}
-        script_stop: true
-        command_timeout: 5m
-        envs: PHP_BIN
-        script: |
-          set -e
-          cd "${{ vars.DEPLOY_PATH }}"
-          bash scripts/post-deploy.sh
+        DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      run: |
+        if [ -z "$DEPLOY_HOOK_URL" ] || [ -z "$DEPLOY_TOKEN" ]; then
+          echo "DEPLOY_HOOK_URL or DEPLOY_TOKEN not set — skipping automated migrations."
+          exit 0
+        fi
+        curl --fail-with-body -X POST "$DEPLOY_HOOK_URL" \
+          -H "Authorization: Bearer $DEPLOY_TOKEN" \
+          -H "Accept: application/json" \
+          --retry 3 --retry-delay 10

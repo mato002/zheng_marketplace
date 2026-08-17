@@ -123,4 +123,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Deploy hook token (FTP-only hosting)
+    |--------------------------------------------------------------------------
+    |
+    | When set, POST /_deploy/run accepts this token and runs migrate + caches.
+    | Add the same value to GitHub secret DEPLOY_TOKEN.
+    |
+    */
+
+    'deploy_token' => env('DEPLOY_TOKEN'),
+
 ];

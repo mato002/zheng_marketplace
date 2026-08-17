@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Frontend\ServiceController as PublicServiceController;
 use App\Http\Controllers\Frontend\BuyRequestController as PublicBuyRequestController;
@@ -32,6 +33,10 @@ use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
+
+Route::post('/_deploy/run', [DeployHookController::class, 'run'])
+    ->middleware('throttle:6,1')
+    ->name('deploy.run');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/favicon.ico', FaviconController::class)->name('favicon');
