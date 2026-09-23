@@ -58,8 +58,8 @@ jobs:
         server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-        port: ${{ vars.FTP_PORT || 21 }}
+        protocol: ftp
+        port: 21
         security: loose
         local-dir: ./
         server-dir: /public_html/zhengkyc/
@@ -102,8 +102,8 @@ jobs:
         server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-        port: ${{ vars.FTP_PORT || 21 }}
+        protocol: ftp
+        port: 21
         security: loose
         local-dir: public/
         server-dir: /public_html/zhengkyc/public/
