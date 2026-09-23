@@ -102,15 +102,28 @@ Connect with the same host, username, and password:
 
 If FileZilla cannot connect, fix credentials in cPanel first.
 
-**Step 3 — Add GitHub secrets**
+**Step 3 — Add GitHub secrets / variables**
 
-Repo → **Settings → Secrets and variables → Actions → Secrets**
+Repo → **Settings → Secrets and variables → Actions**
+
+Put the **hostname in a Variable** (not a secret) so GitHub can show it in logs if DNS fails:
+
+**Variables**
+
+| Variable | Value |
+|----------|--------|
+| `FTP_SERVER` | Hostname only, e.g. `ftp.zhengkyc.com` or `server172.web-hosting.com` |
+
+**Secrets**
 
 | Secret | Value |
 |--------|--------|
-| `FTP_SERVER` | Hostname only, e.g. `ftp.zhengkyc.com` (no `ftp://` prefix) |
 | `FTP_USERNAME` | Exact username from cPanel |
 | `FTP_PASSWORD` | Exact FTP password — re-type manually, no extra spaces |
+
+Do **not** use `ftp://`, `ftps://`, a URL, or a trailing slash.
+
+If you see `getaddrinfo ENOTFOUND`, DNS cannot resolve that hostname. For Namecheap, use cPanel → **Server Information → Server Name** as `serverNNN.web-hosting.com`.
 
 **Step 4 — Protocol variable (if FTPS fails)**
 

@@ -25,10 +25,37 @@ jobs:
         npm ci
         npm run build
 
+    - name: Validate FTP host
+      env:
+        FTP_SERVER_RAW: ${{ vars.FTP_SERVER || secrets.FTP_SERVER }}
+      run: |
+        HOST="$FTP_SERVER_RAW"
+        HOST="${HOST#"${HOST%%[![:space:]]*}"}"
+        HOST="${HOST%"${HOST##*[![:space:]]}"}"
+        HOST="${HOST#ftpes://}"
+        HOST="${HOST#ftps://}"
+        HOST="${HOST#ftp://}"
+        HOST="${HOST#sftp://}"
+        HOST="${HOST%%/*}"
+        HOST="${HOST%%:*}"
+
+        if [ -z "$HOST" ]; then
+          echo "::error::FTP_SERVER is empty. Add a GitHub Variable named FTP_SERVER with a hostname only, e.g. ftp.zhengkyc.com or server172.web-hosting.com (no ftp://)."
+          exit 1
+        fi
+
+        echo "Resolving FTP host (${#HOST} characters)..."
+        if ! getent hosts "$HOST"; then
+          echo "::error::DNS lookup failed for FTP_SERVER. Use hostname only (no ftp://, no path). For Namecheap, use cPanel → Server Information → Server Name, e.g. server172.web-hosting.com"
+          exit 1
+        fi
+
+        echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
+
     - name: Sync Production Files to Server
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
-        server: ${{ secrets.FTP_SERVER }}
+        server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
@@ -73,7 +100,7 @@ jobs:
     - name: Deploy Assets to public_html/zhengkyc/public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
-        server: ${{ secrets.FTP_SERVER }}
+        server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
@@ -85,6 +112,8 @@ jobs:
         exclude: |
           hot
           storage
+          .htaccess
+          index.php
 
     # 7. Run migrations via HTTPS deploy hook (no SSH required)
     - name: Run migrations on server
