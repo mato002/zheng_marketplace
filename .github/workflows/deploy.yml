@@ -35,7 +35,7 @@ jobs:
         port: ${{ vars.FTP_PORT || 21 }}
         security: loose
         local-dir: ./
-        server-dir: ./
+        server-dir: /zhengkyc/
         timeout: 600000
         exclude: |
           **/.git*
@@ -67,9 +67,10 @@ jobs:
           **/storage/framework/sessions/**
           **/storage/framework/views/**
           **/storage/pail/**
+          **/public/**
 
-    # 6. Sync Compiled Vite Assets directly to public_html/
-    - name: Deploy Assets to public_html
+    # 6. Sync Compiled Vite Assets directly to public_html/zhengkyc/public/
+    - name: Deploy Assets to public_html/zhengkyc/public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
         server: ${{ secrets.FTP_SERVER }}
@@ -79,13 +80,11 @@ jobs:
         port: ${{ vars.FTP_PORT || 21 }}
         security: loose
         local-dir: public/
-        server-dir: public_html/
+        server-dir: /zhengkyc/public/
         timeout: 600000
         exclude: |
           hot
           storage
-          .htaccess
-          index.php
 
     # 7. Run migrations via HTTPS deploy hook (no SSH required)
     - name: Run migrations on server
