@@ -62,10 +62,9 @@ jobs:
         port: ${{ vars.FTP_PORT || 21 }}
         security: loose
         local-dir: ./
-        server-dir: /zhengkyc/
+        server-dir: /public_html/zhengkyc/
         timeout: 600000
         exclude: |
-          **/.git*
           **/.git*/**
           **/.github/**
           **/node_modules/**
@@ -107,7 +106,7 @@ jobs:
         port: ${{ vars.FTP_PORT || 21 }}
         security: loose
         local-dir: public/
-        server-dir: /zhengkyc/public/
+        server-dir: /public_html/zhengkyc/public/
         timeout: 600000
         exclude: |
           hot
