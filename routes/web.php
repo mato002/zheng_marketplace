@@ -49,6 +49,9 @@ Route::get('/sitemap.xml', [\App\Http\Controllers\Frontend\SitemapController::cl
 Route::get('/services', [PublicServiceController::class, 'index'])->name('services.index');
 Route::get('/services/{slug}', [PublicServiceController::class, 'show'])->name('services.show');
 Route::post('/services/{service}/reviews', [\App\Http\Controllers\Frontend\ReviewController::class, 'store'])->name('services.reviews.store');
+Route::post('/reviews/{review}/vote', [\App\Http\Controllers\Frontend\ReviewController::class, 'vote'])->name('reviews.vote');
+Route::get('/search-history', [\App\Http\Controllers\Frontend\ServiceController::class, 'searchHistory'])->name('search.history');
+Route::get('/@{username}', [\App\Http\Controllers\Frontend\UserProfileController::class, 'show'])->name('users.profile');
 
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/{service:slug}', [CartController::class, 'store'])->name('cart.store');
@@ -148,6 +151,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/wishlist', [\App\Http\Controllers\Frontend\WishlistController::class, 'index'])->name('account.wishlist');
     Route::post('/account/wishlist/{service}', [\App\Http\Controllers\Frontend\WishlistController::class, 'store'])->name('account.wishlist.store');
     Route::delete('/account/wishlist/{service}', [\App\Http\Controllers\Frontend\WishlistController::class, 'destroy'])->name('account.wishlist.destroy');
+    Route::post('/wishlist/toggle/{service}', [\App\Http\Controllers\Frontend\WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
     Route::get('/account/notifications', [\App\Http\Controllers\Frontend\NotificationController::class, 'index'])->name('account.notifications');
     Route::post('/account/notifications/read-all', [\App\Http\Controllers\Frontend\NotificationController::class, 'markAllRead'])->name('account.notifications.read-all');

@@ -43,4 +43,29 @@ class WishlistController extends Controller
 
         return back()->with('success', __('site.account.wishlist_removed'));
     }
+
+    public function toggle(Request $request, Service $service)
+    {
+        abort_unless($service->status === 'active', 404);
+
+        $wishlist = Wishlist::where('user_id', auth()->id())
+            ->where('service_id', $service->id)
+            ->first();
+
+        if ($wishlist) {
+            $wishlist->delete();
+            $isWishlisted = false;
+        } else {
+            Wishlist::create([
+                'user_id' => auth()->id(),
+                'service_id' => $service->id,
+            ]);
+            $isWishlisted = true;
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_wishlisted' => $isWishlisted,
+        ]);
+    }
 }

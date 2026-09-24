@@ -23,6 +23,17 @@
 
     $galleryMedia = $galleryMedia->unique()->values();
     $productSchema = \App\Support\ProductSchema::forService($service, $approvedReviews, $galleryMedia, $serviceImage);
+    
+    // Rating breakdown calculations
+    $totalReviews = $approvedReviews->count();
+    $averageRating = $totalReviews > 0 ? $approvedReviews->avg('rating') : 0;
+    $ratingBreakdown = [
+        5 => $approvedReviews->where('rating', 5)->count(),
+        4 => $approvedReviews->where('rating', 4)->count(),
+        3 => $approvedReviews->where('rating', 3)->count(),
+        2 => $approvedReviews->where('rating', 2)->count(),
+        1 => $approvedReviews->where('rating', 1)->count(),
+    ];
 @endphp
 
 @push('structured_data')
@@ -209,20 +220,91 @@
                 <div class="mt-6 sm:mt-10 bg-white rounded-xl sm:rounded-2xl border border-border p-4 sm:p-8 shadow-sm" data-reveal>
                     <h2 class="text-lg sm:text-2xl font-heading font-bold text-dark mb-4 sm:mb-6">{{ __('site.services.reviews') }}</h2>
                     
+                    @if($totalReviews > 0)
+                        {{-- Rating Summary --}}
+                        <div class="flex flex-col sm:flex-row gap-6 sm:gap-8 mb-6 sm:mb-8 p-4 sm:p-6 bg-secondary-bg rounded-xl border border-border">
+                            <div class="flex flex-col items-center justify-center min-w-[120px]">
+                                <div class="text-4xl sm:text-5xl font-heading font-bold text-dark">{{ number_format($averageRating, 1) }}</div>
+                                <x-rating-stars :rating="$averageRating" size="md" class="my-2" />
+                                <div class="text-xs sm:text-sm text-secondary-text">{{ $totalReviews }} {{ __('site.services.reviews') }}</div>
+                            </div>
+                            
+                            <div class="flex-1 space-y-2 sm:space-y-3">
+                                @for($i = 5; $i >= 1; $i--)
+                                    <div class="flex items-center gap-2 sm:gap-3">
+                                        <span class="text-xs sm:text-sm text-secondary-text w-6">{{ $i }}</span>
+                                        <div class="flex-1 h-2 sm:h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                                            <div class="h-full bg-warning rounded-full" style="width: {{ $totalReviews > 0 ? ($ratingBreakdown[$i] / $totalReviews * 100) : 0 }}%"></div>
+                                        </div>
+                                        <span class="text-xs sm:text-sm text-secondary-text w-8 text-right">{{ $ratingBreakdown[$i] }}</span>
+                                    </div>
+                                @endfor
+                            </div>
+                        </div>
+                    @endif
+                    
                     @if($approvedReviews->count() > 0)
                         <div class="space-y-4 sm:space-y-6 mb-6 sm:mb-10">
                             @foreach($approvedReviews as $review)
-                                <div class="border-b border-border pb-4 sm:pb-6 last:border-0 last:pb-0">
+                                <div class="border-b border-border pb-4 sm:pb-6 last:border-0 last:pb-0" x-data="{ 
+                                    helpfulCount: {{ $review->helpful_count }}, 
+                                    notHelpfulCount: {{ $review->not_helpful_count }},
+                                    hasVoted: false,
+                                    async vote(isHelpful) {
+                                        if (this.hasVoted) return;
+                                        
+                                        try {
+                                            const response = await fetch(`/reviews/{{ $review->id }}/vote`, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                                                    'Accept': 'application/json'
+                                                },
+                                                body: JSON.stringify({ is_helpful: isHelpful })
+                                            });
+                                            
+                                            const data = await response.json();
+                                            
+                                            if (data.success) {
+                                                this.helpfulCount = data.helpful_count;
+                                                this.notHelpfulCount = data.not_helpful_count;
+                                                this.hasVoted = true;
+                                            } else {
+                                                alert(data.message || 'Unable to vote');
+                                            }
+                                        } catch (error) {
+                                            console.error('Error voting:', error);
+                                        }
+                                    }
+                                }">
                                     <div class="flex items-center justify-between mb-1.5 sm:mb-2">
                                         <div class="font-semibold text-dark text-sm sm:text-base">{{ $review->reviewer_name }}</div>
                                         <div class="flex items-center text-warning">
-                                            @for($i = 0; $i < $review->rating; $i++)
-                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
-                                            @endfor
+                                            <x-rating-stars :rating="$review->rating" size="sm" />
                                         </div>
                                     </div>
                                     <p class="text-secondary-text text-xs sm:text-sm">{{ $review->comment }}</p>
                                     <div class="text-[10px] sm:text-xs text-gray-400 mt-1.5 sm:mt-2">{{ $review->created_at->diffForHumans() }}</div>
+                                    
+                                    {{-- Voting buttons --}}
+                                    <div class="flex items-center gap-4 mt-3">
+                                        <button type="button" @click="vote(true)" :disabled="hasVoted" 
+                                                class="flex items-center gap-1.5 text-xs text-secondary-text hover:text-primary transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                                :class="hasVoted ? 'text-primary' : ''">
+                                            <svg class="w-4 h-4" :class="hasVoted ? 'fill-current' : 'fill-none'" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path>
+                                            </svg>
+                                            <span>Helpful ({{ $review->helpful_count }})</span>
+                                        </button>
+                                        <button type="button" @click="vote(false)" :disabled="hasVoted"
+                                                class="flex items-center gap-1.5 text-xs text-secondary-text hover:text-danger transition disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <svg class="w-4 h-4" :class="hasVoted ? 'fill-current' : 'fill-none'" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"></path>
+                                            </svg>
+                                            <span>Not helpful ({{ $review->not_helpful_count }})</span>
+                                        </button>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

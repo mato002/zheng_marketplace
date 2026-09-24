@@ -21,6 +21,38 @@
         @apply font-heading font-bold tracking-tight;
         letter-spacing: -0.02em;
     }
+
+    .dark body {
+        @apply bg-dark-surface text-gray-100;
+    }
+
+    .dark .bg-white {
+        @apply bg-dark-surface;
+    }
+
+    .dark .bg-secondary-bg {
+        @apply bg-dark;
+    }
+
+    .dark .text-primary-text {
+        @apply text-gray-100;
+    }
+
+    .dark .text-secondary-text {
+        @apply text-gray-400;
+    }
+
+    .dark .border-border {
+        @apply border-gray-700;
+    }
+
+    .dark .shadow-card {
+        @apply shadow-none;
+    }
+
+    .dark .shadow-sm {
+        @apply shadow-none;
+    }
 }
 
 @layer components {

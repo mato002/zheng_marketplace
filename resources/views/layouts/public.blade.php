@@ -26,7 +26,7 @@
                     </div>
 
                     <!-- Desktop Navigation -->
-                    <nav class="hidden lg:flex space-x-4 sm:space-x-6 items-center site-desktop-nav">
+                    <nav class="hidden lg:flex space-x-4 sm:space-x-6 items-center site-desktop-nav flex-shrink-0">
                         <a href="{{ route('home') }}" data-turbo-frame="main-content" data-nav-match="/" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm {{ request()->routeIs('home') ? 'text-primary' : '' }}">{{ __('site.nav.home') }}</a>
                         <a href="{{ route('services.index') }}" data-turbo-frame="main-content" data-nav-match="/services,/checkout,/pay,/cart" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm {{ request()->routeIs('services.*', 'checkout.*', 'cart.*') ? 'text-primary' : '' }}">{{ __('site.nav.services') }}</a>
                         <a href="{{ route('buy-requests.index') }}" data-turbo-frame="main-content" data-nav-match="/buy-requests" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm {{ request()->routeIs('buy-requests.*') ? 'text-primary' : '' }}">{{ __('site.nav.buy_requests') }}</a>
@@ -35,8 +35,10 @@
                     </nav>
 
                     <!-- Desktop Actions -->
-                    <div class="hidden lg:flex items-center space-x-2 sm:space-x-3">
-                        <x-language-switcher />
+                    <div class="hidden lg:flex items-center gap-3 flex-nowrap flex-shrink-0 min-w-max">
+                        <x_dark-mode-toggle />
+                        <x_language-switcher />
+                        <x_notification-center />
                         <a href="{{ route('cart.index') }}" data-turbo-frame="main-content" data-nav-match="/cart" class="relative p-2 text-secondary-text hover:text-primary transition rounded-lg hover:bg-primary/5" title="{{ __('site.nav.cart') }}">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             @if(($cartCount ?? 0) > 0)
@@ -46,8 +48,10 @@
                         @auth
                             @include('partials.storefront-user-menu')
                         @else
-                            <a href="{{ route('login') }}" data-turbo="false" class="text-sm font-medium text-secondary-text hover:text-primary px-3 py-2 transition">{{ __('site.nav.sign_in') }}</a>
-                            <a href="{{ route('register') }}" data-turbo="false" class="text-sm font-medium text-primary border border-primary/30 hover:bg-primary/5 px-3 py-2 rounded-lg transition">{{ __('site.nav.register') }}</a>
+                            <div class="flex items-center gap-2 flex-nowrap">
+                                <a href="{{ route('login') }}" data-turbo="false" class="text-sm font-medium text-secondary-text hover:text-primary px-3 py-2 transition">{{ __('site.nav.sign_in') }}</a>
+                                <a href="{{ route('register') }}" data-turbo="false" class="text-sm font-medium text-primary border border-primary/30 hover:bg-primary/5 px-3 py-2 rounded-lg transition">{{ __('site.nav.register') }}</a>
+                            </div>
                         @endauth
                         <a href="{{ route('contact.show') }}" data-turbo-frame="main-content" class="btn-primary text-sm px-4 py-2">
                             {{ __('site.nav.contact_us') }}
@@ -56,7 +60,9 @@
 
                     <!-- Mobile Actions -->
                     <div class="flex items-center gap-1 lg:hidden">
-                        <x-language-switcher />
+                        <x_dark-mode-toggle />
+                        <x_language-switcher />
+                        <x_notification-center class="!p-2" />
                         <a href="{{ route('cart.index') }}" data-turbo-frame="main-content" class="relative p-2 text-primary-text hover:text-primary">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             @if(($cartCount ?? 0) > 0)

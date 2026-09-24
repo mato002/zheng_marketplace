@@ -36,9 +36,27 @@ unset($__defined_vars, $__key, $__value); ?>
 
 <?php
     $canPurchase = $service->price_type === 'fixed' && (float) $service->price > 0 && $service->status === 'active';
+    $isWishlisted = auth()->check() && auth()->user()->wishlists()->where('service_id', $service->id)->exists();
+    $averageRating = $service->reviews()->where('is_approved', true)->avg('rating') ?? 0;
+    $reviewCount = $service->reviews()->where('is_approved', true)->count();
 ?>
 
-<article <?php echo e($attributes->merge(['class' => 'product-card flex flex-col h-full group'])); ?>>
+<article <?php echo e($attributes->merge(['class' => 'product-card flex flex-col h-full group relative'])); ?> x-data="{ isWishlisted: <?php echo e($isWishlisted ? 'true' : 'false'); ?> }">
+    
+    <?php if(auth()->guard()->check()): ?>
+        <button 
+            type="button"
+            @click="toggleWishlist(<?php echo e($service->id); ?>)"
+            class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-dark-surface/90 backdrop-blur-sm flex items-center justify-center shadow-md hover:scale-110 transition duration-200"
+            :class="isWishlisted ? 'text-danger' : 'text-gray-400 hover:text-danger'"
+            title="<?php echo e($isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'); ?>"
+        >
+            <svg class="w-5 h-5" :class="isWishlisted ? 'fill-current' : 'fill-none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+        </button>
+    <?php endif; ?>
+
     <a href="<?php echo e(route('services.show', $service->slug)); ?>" class="block">
         <?php if (isset($component)) { $__componentOriginal42c839e2a9b958e1c882c712478fdb79 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal42c839e2a9b958e1c882c712478fdb79 = $attributes; } ?>
@@ -91,6 +109,33 @@ unset($__defined_vars, $__key, $__value); ?>
             <span class="truncate"><?php echo e($service->category->name ?? 'General'); ?></span>
         </div>
 
+        
+        <?php if($reviewCount > 0): ?>
+            <div class="flex items-center gap-1.5 mb-1.5 sm:mb-2">
+                <?php if (isset($component)) { $__componentOriginal077a61d60611f096a94f8e1725d6bb16 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal077a61d60611f096a94f8e1725d6bb16 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.rating-stars','data' => ['rating' => $averageRating,'size' => 'sm']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('rating-stars'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['rating' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($averageRating),'size' => 'sm']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal077a61d60611f096a94f8e1725d6bb16)): ?>
+<?php $attributes = $__attributesOriginal077a61d60611f096a94f8e1725d6bb16; ?>
+<?php unset($__attributesOriginal077a61d60611f096a94f8e1725d6bb16); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal077a61d60611f096a94f8e1725d6bb16)): ?>
+<?php $component = $__componentOriginal077a61d60611f096a94f8e1725d6bb16; ?>
+<?php unset($__componentOriginal077a61d60611f096a94f8e1725d6bb16); ?>
+<?php endif; ?>
+                <span class="text-xs text-secondary-text">(<?php echo e($reviewCount); ?>)</span>
+            </div>
+        <?php endif; ?>
+
         <a href="<?php echo e(route('services.show', $service->slug)); ?>" class="block mb-1 sm:mb-2">
             <h3 class="font-heading font-semibold text-sm sm:text-lg text-primary-text line-clamp-2 group-hover:text-primary transition"><?php echo e($service->title); ?></h3>
         </a>
@@ -112,14 +157,53 @@ unset($__defined_vars, $__key, $__value); ?>
                             <span class="truncate">Add to Cart</span>
                         </button>
                     </form>
-                    <a href="<?php echo e(route('services.show', $service->slug)); ?>" class="flex items-center justify-center px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-[11px] sm:text-sm font-medium text-secondary-text hover:text-primary hover:border-primary/40 transition whitespace-nowrap">
-                        Details
-                    </a>
+                    <?php if (isset($component)) { $__componentOriginalf44fc0467def027614b72228b470de0c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf44fc0467def027614b72228b470de0c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.service-quick-view','data' => ['service' => $service]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('service-quick-view'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['service' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($service)]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf44fc0467def027614b72228b470de0c)): ?>
+<?php $attributes = $__attributesOriginalf44fc0467def027614b72228b470de0c; ?>
+<?php unset($__attributesOriginalf44fc0467def027614b72228b470de0c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf44fc0467def027614b72228b470de0c)): ?>
+<?php $component = $__componentOriginalf44fc0467def027614b72228b470de0c; ?>
+<?php unset($__componentOriginalf44fc0467def027614b72228b470de0c); ?>
+<?php endif; ?>
                 </div>
             <?php else: ?>
-                <a href="<?php echo e(route('services.show', $service->slug)); ?>" class="flex items-center justify-center w-full py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-xs sm:text-sm font-medium text-primary hover:border-primary/40 hover:bg-primary/5 transition">
-                    View Details &rarr;
-                </a>
+                <div class="flex gap-2">
+                    <a href="<?php echo e(route('services.show', $service->slug)); ?>" class="flex-1 flex items-center justify-center py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-xs sm:text-sm font-medium text-primary hover:border-primary/40 hover:bg-primary/5 transition">
+                        View Details &rarr;
+                    </a>
+                    <?php if (isset($component)) { $__componentOriginalf44fc0467def027614b72228b470de0c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf44fc0467def027614b72228b470de0c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.service-quick-view','data' => ['service' => $service]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('service-quick-view'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['service' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($service)]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf44fc0467def027614b72228b470de0c)): ?>
+<?php $attributes = $__attributesOriginalf44fc0467def027614b72228b470de0c; ?>
+<?php unset($__attributesOriginalf44fc0467def027614b72228b470de0c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf44fc0467def027614b72228b470de0c)): ?>
+<?php $component = $__componentOriginalf44fc0467def027614b72228b470de0c; ?>
+<?php unset($__componentOriginalf44fc0467def027614b72228b470de0c); ?>
+<?php endif; ?>
+                </div>
             <?php endif; ?>
         </div>
     </div>

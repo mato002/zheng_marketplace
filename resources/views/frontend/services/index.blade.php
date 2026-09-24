@@ -69,6 +69,40 @@
                                     @endforeach
                                 </select>
                             </div>
+                            
+                            {{-- Price Range Filter --}}
+                            <div>
+                                <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.price_range') }}</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" name="min_price" value="{{ request('min_price') ?? '' }}" class="form-input text-sm w-full" placeholder="Min">
+                                    <span class="text-secondary-text">-</span>
+                                    <input type="number" name="max_price" value="{{ request('max_price') ?? '' }}" class="form-input text-sm w-full" placeholder="Max">
+                                </div>
+                            </div>
+
+                            {{-- Delivery Time Filter --}}
+                            <div>
+                                <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.delivery_time') }}</label>
+                                <select name="delivery_time" class="form-select text-sm">
+                                    <option value="">{{ __('site.filters.any_delivery') }}</option>
+                                    <option value="1-3" {{ request('delivery_time') == '1-3' ? 'selected' : '' }}>1-3 days</option>
+                                    <option value="3-7" {{ request('delivery_time') == '3-7' ? 'selected' : '' }}>3-7 days</option>
+                                    <option value="7-14" {{ request('delivery_time') == '7-14' ? 'selected' : '' }}>7-14 days</option>
+                                    <option value="14+" {{ request('delivery_time') == '14+' ? 'selected' : '' }}>14+ days</option>
+                                </select>
+                            </div>
+
+                            {{-- Rating Filter --}}
+                            <div>
+                                <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.minimum_rating') }}</label>
+                                <select name="min_rating" class="form-select text-sm">
+                                    <option value="">{{ __('site.filters.any_rating') }}</option>
+                                    <option value="4" {{ request('min_rating') == '4' ? 'selected' : '' }}>4+ stars</option>
+                                    <option value="3" {{ request('min_rating') == '3' ? 'selected' : '' }}>3+ stars</option>
+                                    <option value="2" {{ request('min_rating') == '2' ? 'selected' : '' }}>2+ stars</option>
+                                    <option value="1" {{ request('min_rating') == '1' ? 'selected' : '' }}>1+ stars</option>
+                                </select>
+                            </div>
                         </form>
                     </div>
                     <div class="px-5 py-4 border-t border-border flex gap-3 pb-safe">
@@ -110,8 +144,44 @@
                                 @endforeach
                             </select>
                         </div>
+                        
+                        {{-- Price Range Filter --}}
+                        <div x-data="{ minPrice: {{ request('min_price') ?? 0 }}, maxPrice: {{ request('max_price') ?? 5000 }}">
+                            <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.price_range') }}</label>
+                            <div class="flex items-center gap-2 mb-2">
+                                <input type="number" name="min_price" :value="minPrice" @input="minPrice = $el.value" class="form-input text-sm w-full" placeholder="Min">
+                                <span class="text-secondary-text">-</span>
+                                <input type="number" name="max_price" :value="maxPrice" @input="maxPrice = $el.value" class="form-input text-sm w-full" placeholder="Max">
+                            </div>
+                            <button type="button" @click="$el.closest('form').requestSubmit()" class="text-xs text-primary hover:underline">{{ __('site.filters.apply_price') }}</button>
+                        </div>
+
+                        {{-- Delivery Time Filter --}}
+                        <div>
+                            <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.delivery_time') }}</label>
+                            <select name="delivery_time" class="form-select text-sm" @change="$el.form.requestSubmit()">
+                                <option value="">{{ __('site.filters.any_delivery') }}</option>
+                                <option value="1-3" {{ request('delivery_time') == '1-3' ? 'selected' : '' }}>1-3 days</option>
+                                <option value="3-7" {{ request('delivery_time') == '3-7' ? 'selected' : '' }}>3-7 days</option>
+                                <option value="7-14" {{ request('delivery_time') == '7-14' ? 'selected' : '' }}>7-14 days</option>
+                                <option value="14+" {{ request('delivery_time') == '14+' ? 'selected' : '' }}>14+ days</option>
+                            </select>
+                        </div>
+
+                        {{-- Rating Filter --}}
+                        <div>
+                            <label class="block text-sm font-medium text-secondary-text mb-2">{{ __('site.filters.minimum_rating') }}</label>
+                            <select name="min_rating" class="form-select text-sm" @change="$el.form.requestSubmit()">
+                                <option value="">{{ __('site.filters.any_rating') }}</option>
+                                <option value="4" {{ request('min_rating') == '4' ? 'selected' : '' }}>4+ stars</option>
+                                <option value="3" {{ request('min_rating') == '3' ? 'selected' : '' }}>3+ stars</option>
+                                <option value="2" {{ request('min_rating') == '2' ? 'selected' : '' }}>2+ stars</option>
+                                <option value="1" {{ request('min_rating') == '1' ? 'selected' : '' }}>1+ stars</option>
+                            </select>
+                        </div>
+                        
                         <div class="pt-4 border-t border-border">
-                            @if(request()->hasAny(['q', 'category', 'country']))
+                            @if(request()->hasAny(['q', 'category', 'country', 'min_price', 'max_price', 'delivery_time', 'min_rating']))
                                 <a href="{{ route('services.index') }}" class="block text-center text-sm text-secondary-text hover:text-primary transition">{{ __('site.filters.clear_all_filters') }}</a>
                             @endif
                         </div>
@@ -120,21 +190,68 @@
             </aside>
 
             <div class="w-full lg:w-3/4 xl:w-4/5">
-                <div class="flex justify-between items-center mb-4 sm:mb-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 sm:mb-6">
                     <p class="text-xs sm:text-sm text-secondary-text">{!! __('site.services.showing', ['count' => '<span class="font-medium text-dark">'.$services->total().'</span>']) !!}</p>
+                    
+                    {{-- Sorting Dropdown --}}
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button type="button" @click="open = !open" class="flex items-center gap-2 text-xs sm:text-sm text-secondary-text hover:text-primary transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>
+                            <span>{{ __('site.filters.sort_by') }}</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        
+                        <div x-show="open" x-cloak x-transition
+                             class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-border overflow-hidden z-50">
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'price_asc']) }}" class="block px-4 py-2.5 text-sm hover:bg-secondary-bg transition {{ request('sort') == 'price_asc' ? 'text-primary font-medium' : 'text-secondary-text' }}">
+                                {{ __('site.filters.price_low_high') }}
+                            </a>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'price_desc']) }}" class="block px-4 py-2.5 text-sm hover:bg-secondary-bg transition {{ request('sort') == 'price_desc' ? 'text-primary font-medium' : 'text-secondary-text' }}">
+                                {{ __('site.filters.price_high_low') }}
+                            </a>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'newest']) }}" class="block px-4 py-2.5 text-sm hover:bg-secondary-bg transition {{ request('sort') == 'newest' || !request('sort') ? 'text-primary font-medium' : 'text-secondary-text' }}">
+                                {{ __('site.filters.newest') }}
+                            </a>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'rating']) }}" class="block px-4 py-2.5 text-sm hover:bg-secondary-bg transition {{ request('sort') == 'rating' ? 'text-primary font-medium' : 'text-secondary-text' }}">
+                                {{ __('site.filters.top_rated') }}
+                            </a>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'popular']) }}" class="block px-4 py-2.5 text-sm hover:bg-secondary-bg transition {{ request('sort') == 'popular' ? 'text-primary font-medium' : 'text-secondary-text' }}">
+                                {{ __('site.filters.most_popular') }}
+                            </a>
+                        </div>
+                    </div>
                 </div>
+
+                {{-- Skeleton loading state for Turbo frames --}}
+                <template x-if="document.querySelector('.turbo-frame-loading')">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+                        <x-skeleton-card :count="6" />
+                    </div>
+                </template>
 
                 <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6" data-reveal-stagger>
                     @forelse($services as $service)
                         <x-service-listing-card :service="$service" />
                     @empty
                         <div class="col-span-full py-16 text-center bg-white rounded-xl border border-border shadow-sm">
-                            <div class="w-16 h-16 bg-secondary-bg border border-border rounded-full flex items-center justify-center mx-auto mb-4">
-                                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            <div class="w-24 h-24 mx-auto mb-6 relative">
+                                <div class="absolute inset-0 bg-primary/10 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-2 bg-primary/5 rounded-full"></div>
+                                <svg class="absolute inset-0 m-auto w-12 h-12 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
                             </div>
-                            <h3 class="text-lg font-medium text-primary-text mb-1">{{ __('site.services.empty_title') }}</h3>
-                            <p class="text-secondary-text mb-6">{{ __('site.filters.adjust_filters') }}</p>
-                            <a href="{{ route('services.index') }}" class="btn-primary inline-flex">{{ __('site.filters.clear_all_filters') }}</a>
+                            <h3 class="text-xl font-heading font-semibold text-primary-text mb-2">{{ __('site.services.empty_title') }}</h3>
+                            <p class="text-secondary-text mb-6 max-w-md mx-auto">{{ __('site.filters.adjust_filters') }}</p>
+                            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                                <a href="{{ route('services.index') }}" class="btn-primary inline-flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    {{ __('site.filters.clear_all_filters') }}
+                                </a>
+                                <a href="{{ route('home') }}" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border border-border text-sm font-medium text-secondary-text hover:text-primary hover:border-primary/40 transition">
+                                    {{ __('site.nav.browse_all') }}
+                                </a>
+                            </div>
                         </div>
                     @endforelse
                 </div>

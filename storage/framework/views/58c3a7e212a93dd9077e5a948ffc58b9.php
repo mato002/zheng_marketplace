@@ -45,7 +45,7 @@
                     </div>
 
                     <!-- Desktop Navigation -->
-                    <nav class="hidden lg:flex space-x-4 sm:space-x-6 items-center site-desktop-nav">
+                    <nav class="hidden lg:flex space-x-4 sm:space-x-6 items-center site-desktop-nav flex-shrink-0">
                         <a href="<?php echo e(route('home')); ?>" data-turbo-frame="main-content" data-nav-match="/" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm <?php echo e(request()->routeIs('home') ? 'text-primary' : ''); ?>"><?php echo e(__('site.nav.home')); ?></a>
                         <a href="<?php echo e(route('services.index')); ?>" data-turbo-frame="main-content" data-nav-match="/services,/checkout,/pay,/cart" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm <?php echo e(request()->routeIs('services.*', 'checkout.*', 'cart.*') ? 'text-primary' : ''); ?>"><?php echo e(__('site.nav.services')); ?></a>
                         <a href="<?php echo e(route('buy-requests.index')); ?>" data-turbo-frame="main-content" data-nav-match="/buy-requests" class="text-secondary-text hover:text-primary font-medium transition whitespace-nowrap text-sm <?php echo e(request()->routeIs('buy-requests.*') ? 'text-primary' : ''); ?>"><?php echo e(__('site.nav.buy_requests')); ?></a>
@@ -54,27 +54,10 @@
                     </nav>
 
                     <!-- Desktop Actions -->
-                    <div class="hidden lg:flex items-center space-x-2 sm:space-x-3">
-                        <?php if (isset($component)) { $__componentOriginal8d3bff7d7383a45350f7495fc470d934 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal8d3bff7d7383a45350f7495fc470d934 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.language-switcher','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('language-switcher'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes([]); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginal8d3bff7d7383a45350f7495fc470d934)): ?>
-<?php $attributes = $__attributesOriginal8d3bff7d7383a45350f7495fc470d934; ?>
-<?php unset($__attributesOriginal8d3bff7d7383a45350f7495fc470d934); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginal8d3bff7d7383a45350f7495fc470d934)): ?>
-<?php $component = $__componentOriginal8d3bff7d7383a45350f7495fc470d934; ?>
-<?php unset($__componentOriginal8d3bff7d7383a45350f7495fc470d934); ?>
-<?php endif; ?>
+                    <div class="hidden lg:flex items-center gap-3 flex-nowrap flex-shrink-0 min-w-max">
+                        <x_dark-mode-toggle />
+                        <x_language-switcher />
+                        <x_notification-center />
                         <a href="<?php echo e(route('cart.index')); ?>" data-turbo-frame="main-content" data-nav-match="/cart" class="relative p-2 text-secondary-text hover:text-primary transition rounded-lg hover:bg-primary/5" title="<?php echo e(__('site.nav.cart')); ?>">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             <?php if(($cartCount ?? 0) > 0): ?>
@@ -84,8 +67,10 @@
                         <?php if(auth()->guard()->check()): ?>
                             <?php echo $__env->make('partials.storefront-user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
                         <?php else: ?>
-                            <a href="<?php echo e(route('login')); ?>" data-turbo="false" class="text-sm font-medium text-secondary-text hover:text-primary px-3 py-2 transition"><?php echo e(__('site.nav.sign_in')); ?></a>
-                            <a href="<?php echo e(route('register')); ?>" data-turbo="false" class="text-sm font-medium text-primary border border-primary/30 hover:bg-primary/5 px-3 py-2 rounded-lg transition"><?php echo e(__('site.nav.register')); ?></a>
+                            <div class="flex items-center gap-2 flex-nowrap">
+                                <a href="<?php echo e(route('login')); ?>" data-turbo="false" class="text-sm font-medium text-secondary-text hover:text-primary px-3 py-2 transition"><?php echo e(__('site.nav.sign_in')); ?></a>
+                                <a href="<?php echo e(route('register')); ?>" data-turbo="false" class="text-sm font-medium text-primary border border-primary/30 hover:bg-primary/5 px-3 py-2 rounded-lg transition"><?php echo e(__('site.nav.register')); ?></a>
+                            </div>
                         <?php endif; ?>
                         <a href="<?php echo e(route('contact.show')); ?>" data-turbo-frame="main-content" class="btn-primary text-sm px-4 py-2">
                             <?php echo e(__('site.nav.contact_us')); ?>
@@ -95,26 +80,9 @@
 
                     <!-- Mobile Actions -->
                     <div class="flex items-center gap-1 lg:hidden">
-                        <?php if (isset($component)) { $__componentOriginal8d3bff7d7383a45350f7495fc470d934 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal8d3bff7d7383a45350f7495fc470d934 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.language-switcher','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('language-switcher'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes([]); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginal8d3bff7d7383a45350f7495fc470d934)): ?>
-<?php $attributes = $__attributesOriginal8d3bff7d7383a45350f7495fc470d934; ?>
-<?php unset($__attributesOriginal8d3bff7d7383a45350f7495fc470d934); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginal8d3bff7d7383a45350f7495fc470d934)): ?>
-<?php $component = $__componentOriginal8d3bff7d7383a45350f7495fc470d934; ?>
-<?php unset($__componentOriginal8d3bff7d7383a45350f7495fc470d934); ?>
-<?php endif; ?>
+                        <x_dark-mode-toggle />
+                        <x_language-switcher />
+                        <x_notification-center class="!p-2" />
                         <a href="<?php echo e(route('cart.index')); ?>" data-turbo-frame="main-content" class="relative p-2 text-primary-text hover:text-primary">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             <?php if(($cartCount ?? 0) > 0): ?>

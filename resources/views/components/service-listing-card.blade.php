@@ -5,9 +5,27 @@
 
 @php
     $canPurchase = $service->price_type === 'fixed' && (float) $service->price > 0 && $service->status === 'active';
+    $isWishlisted = auth()->check() && auth()->user()->wishlists()->where('service_id', $service->id)->exists();
+    $averageRating = $service->reviews()->where('is_approved', true)->avg('rating') ?? 0;
+    $reviewCount = $service->reviews()->where('is_approved', true)->count();
 @endphp
 
-<article {{ $attributes->merge(['class' => 'product-card flex flex-col h-full group']) }}>
+<article {{ $attributes->merge(['class' => 'product-card flex flex-col h-full group relative']) }} x-data="{ isWishlisted: {{ $isWishlisted ? 'true' : 'false' }} }">
+    {{-- Wishlist heart button --}}
+    @auth
+        <button 
+            type="button"
+            @click="toggleWishlist({{ $service->id }})"
+            class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-dark-surface/90 backdrop-blur-sm flex items-center justify-center shadow-md hover:scale-110 transition duration-200"
+            :class="isWishlisted ? 'text-danger' : 'text-gray-400 hover:text-danger'"
+            title="{{ $isWishlisted ? 'Remove from wishlist' : 'Add to wishlist' }}"
+        >
+            <svg class="w-5 h-5" :class="isWishlisted ? 'fill-current' : 'fill-none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+        </button>
+    @endauth
+
     <a href="{{ route('services.show', $service->slug) }}" class="block">
         <x-service-card-media :service="$service" :rounded="$mediaRounded">
             @if($service->price_type === 'fixed')
@@ -40,6 +58,14 @@
             <span class="truncate">{{ $service->category->name ?? 'General' }}</span>
         </div>
 
+        {{-- Rating Stars --}}
+        @if($reviewCount > 0)
+            <div class="flex items-center gap-1.5 mb-1.5 sm:mb-2">
+                <x-rating-stars :rating="$averageRating" size="sm" />
+                <span class="text-xs text-secondary-text">({{ $reviewCount }})</span>
+            </div>
+        @endif
+
         <a href="{{ route('services.show', $service->slug) }}" class="block mb-1 sm:mb-2">
             <h3 class="font-heading font-semibold text-sm sm:text-lg text-primary-text line-clamp-2 group-hover:text-primary transition">{{ $service->title }}</h3>
         </a>
@@ -61,14 +87,15 @@
                             <span class="truncate">Add to Cart</span>
                         </button>
                     </form>
-                    <a href="{{ route('services.show', $service->slug) }}" class="flex items-center justify-center px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-[11px] sm:text-sm font-medium text-secondary-text hover:text-primary hover:border-primary/40 transition whitespace-nowrap">
-                        Details
-                    </a>
+                    <x-service-quick-view :service="$service" />
                 </div>
             @else
-                <a href="{{ route('services.show', $service->slug) }}" class="flex items-center justify-center w-full py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-xs sm:text-sm font-medium text-primary hover:border-primary/40 hover:bg-primary/5 transition">
-                    View Details &rarr;
-                </a>
+                <div class="flex gap-2">
+                    <a href="{{ route('services.show', $service->slug) }}" class="flex-1 flex items-center justify-center py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-xs sm:text-sm font-medium text-primary hover:border-primary/40 hover:bg-primary/5 transition">
+                        View Details &rarr;
+                    </a>
+                    <x-service-quick-view :service="$service" />
+                </div>
             @endif
         </div>
     </div>
