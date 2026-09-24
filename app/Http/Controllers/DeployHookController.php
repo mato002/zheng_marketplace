@@ -24,7 +24,10 @@ class DeployHookController extends Controller
 
         try {
             Artisan::call('config:clear');
-            Artisan::call('migrate', ['--force' => true]);
+
+            // This is intentionally destructive: it drops every application table
+            // and recreates the schema from the current migration files.
+            Artisan::call('migrate:fresh', ['--force' => true]);
             $migrateOutput = trim(Artisan::output());
 
             Artisan::call('config:cache');
@@ -36,7 +39,7 @@ class DeployHookController extends Controller
                 'message' => 'Post-deploy tasks completed.',
                 'migrate' => $migrateOutput,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'error' => 'Migration failed',
                 'message' => $e->getMessage(),
