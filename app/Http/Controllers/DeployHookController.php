@@ -13,26 +13,33 @@ class DeployHookController extends Controller
         $expected = (string) config('app.deploy_token');
 
         if ($expected === '') {
-            abort(404);
+            return response()->json(['error' => 'DEPLOY_TOKEN not configured in .env'], 404);
         }
 
         $token = $request->bearerToken() ?? $request->header('X-Deploy-Token', '');
 
         if (! hash_equals($expected, (string) $token)) {
-            abort(403);
+            return response()->json(['error' => 'Invalid token'], 403);
         }
 
-        Artisan::call('migrate', ['--force' => true]);
-        $migrateOutput = trim(Artisan::output());
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+            $migrateOutput = trim(Artisan::output());
 
-        Artisan::call('config:cache');
-        Artisan::call('route:cache');
-        Artisan::call('view:cache');
+            Artisan::call('config:cache');
+            Artisan::call('route:cache');
+            Artisan::call('view:cache');
 
-        return response()->json([
-            'ok' => true,
-            'message' => 'Post-deploy tasks completed.',
-            'migrate' => $migrateOutput,
-        ]);
+            return response()->json([
+                'ok' => true,
+                'message' => 'Post-deploy tasks completed.',
+                'migrate' => $migrateOutput,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Migration failed',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 }
