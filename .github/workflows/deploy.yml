@@ -68,7 +68,6 @@ jobs:
           **/.git*/**
           **/.github/**
           **/node_modules/**
-          **/vendor/**
           **/vendor.zip
           **/composer.json
           **/composer.lock
