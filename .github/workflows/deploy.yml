@@ -62,7 +62,7 @@ jobs:
         port: 21
         security: loose
         local-dir: ./
-        server-dir: public_html/zhengkyc/
+        server-dir: public_html/zhengkyc
         timeout: 600000
         exclude: |
           **/.git*/**
@@ -106,7 +106,7 @@ jobs:
         port: 21
         security: loose
         local-dir: public/
-        server-dir: public_html/zhengkyc/public/
+        server-dir: public_html/zhengkyc/public
         timeout: 600000
         exclude: |
           hot
