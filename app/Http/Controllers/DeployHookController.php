@@ -23,6 +23,7 @@ class DeployHookController extends Controller
         }
 
         try {
+            Artisan::call('config:clear');
             Artisan::call('migrate', ['--force' => true]);
             $migrateOutput = trim(Artisan::output());
 
