@@ -62,7 +62,7 @@ jobs:
         port: 21
         security: loose
         local-dir: ./
-        server-dir: zhengkyc/
+        server-dir: public_html/zhengkyc/
         timeout: 600000
         exclude: |
           **/.git*/**
@@ -95,8 +95,8 @@ jobs:
           **/storage/pail/**
           **/public/**
 
-    # 6. Sync Compiled Vite Assets directly to zhengkyc/public/
-    - name: Deploy Assets to zhengkyc/public/
+    # 6. Sync Compiled Vite Assets directly to public_html/zhengkyc/public/
+    - name: Deploy Assets to public_html/zhengkyc/public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
         server: ${{ env.FTP_HOST }}
@@ -106,7 +106,7 @@ jobs:
         port: 21
         security: loose
         local-dir: public/
-        server-dir: zhengkyc/public/
+        server-dir: public_html/zhengkyc/public/
         timeout: 600000
         exclude: |
           hot
