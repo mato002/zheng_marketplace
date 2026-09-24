@@ -63,7 +63,8 @@ jobs:
         security: loose
         local-dir: ./
         server-dir: zhengkyc/
-        timeout: 600000
+        timeout: 1200000
+        state-name: deploy-state
         exclude: |
           **/.git*/**
           **/.github/**
