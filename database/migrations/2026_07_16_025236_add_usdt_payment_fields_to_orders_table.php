@@ -7,6 +7,25 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    protected function dropOrderForeignIfExists(string $column): void
+    {
+        $constraint = "orders_{$column}_foreign";
+
+        $exists = DB::selectOne(
+            "SELECT 1
+             FROM information_schema.KEY_COLUMN_USAGE
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = ?
+               AND CONSTRAINT_NAME = ?
+             LIMIT 1",
+            ['orders', $constraint]
+        );
+
+        if ($exists) {
+            DB::statement("ALTER TABLE orders DROP FOREIGN KEY `{$constraint}`");
+        }
+    }
+
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
@@ -27,10 +46,8 @@ return new class extends Migration
         });
 
         // Allow guest checkout (buyer) and platform-owned sales (seller).
-        Schema::table('orders', function (Blueprint $table) {
-            $table->dropForeign(['buyer_id']);
-            $table->dropForeign(['seller_id']);
-        });
+        $this->dropOrderForeignIfExists('buyer_id');
+        $this->dropOrderForeignIfExists('seller_id');
 
         $driver = Schema::getConnection()->getDriverName();
 
@@ -38,7 +55,6 @@ return new class extends Migration
             DB::statement('ALTER TABLE orders MODIFY buyer_id BIGINT UNSIGNED NULL');
             DB::statement('ALTER TABLE orders MODIFY seller_id BIGINT UNSIGNED NULL');
         }
-        // SQLite ignores NOT NULL for these columns in practice for tests; skip ->change().
 
         Schema::table('orders', function (Blueprint $table) {
             $table->foreign('buyer_id')->references('id')->on('users')->nullOnDelete();
@@ -49,10 +65,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->dropOrderForeignIfExists('confirmed_by');
+        $this->dropOrderForeignIfExists('buyer_id');
+        $this->dropOrderForeignIfExists('seller_id');
+
         Schema::table('orders', function (Blueprint $table) {
-            $table->dropForeign(['confirmed_by']);
-            $table->dropForeign(['buyer_id']);
-            $table->dropForeign(['seller_id']);
             $table->dropColumn([
                 'order_number',
                 'guest_name',

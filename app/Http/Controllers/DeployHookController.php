@@ -24,8 +24,24 @@ class DeployHookController extends Controller
 
         try {
             Artisan::call('config:clear');
-            Artisan::call('migrate', ['--force' => true]);
+
+            // This is intentionally destructive: it drops every application table
+            // and recreates the schema from the current migration files.
+            Artisan::call('migrate:fresh', ['--force' => true]);
             $migrateOutput = trim(Artisan::output());
+
+            // Seed the base catalog needed by the public marketplace.
+            Artisan::call('db:seed', [
+                '--class' => 'Database\\Seeders\\CountrySeeder',
+                '--force' => true,
+            ]);
+            $countrySeedOutput = trim(Artisan::output());
+
+            Artisan::call('db:seed', [
+                '--class' => 'Database\\Seeders\\CategorySeeder',
+                '--force' => true,
+            ]);
+            $categorySeedOutput = trim(Artisan::output());
 
             Artisan::call('config:cache');
             Artisan::call('route:cache');
@@ -35,10 +51,12 @@ class DeployHookController extends Controller
                 'ok' => true,
                 'message' => 'Post-deploy tasks completed.',
                 'migrate' => $migrateOutput,
+                'country_seed' => $countrySeedOutput,
+                'category_seed' => $categorySeedOutput,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
-                'error' => 'Migration failed',
+                'error' => 'Deployment setup failed',
                 'message' => $e->getMessage(),
             ], 500);
         }
