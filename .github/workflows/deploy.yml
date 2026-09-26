@@ -70,8 +70,6 @@ jobs:
           **/.github/**
           **/node_modules/**
           **/vendor.zip
-          **/composer.json
-          **/composer.lock
           **/tests/**
           **/phpunit.xml
           **/.env
@@ -93,9 +91,24 @@ jobs:
           **/storage/framework/sessions/**
           **/storage/framework/views/**
           **/storage/pail/**
-          **/public/**
+          **/public/hot
+          **/public/storage
 
-    # 6. Sync Compiled Vite Assets directly to public/
+    # 6. Sync vendor directory (Laravel dependencies)
+    - name: Deploy vendor directory
+      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      with:
+        server: ${{ env.FTP_HOST }}
+        username: ${{ secrets.FTP_USERNAME }}
+        password: ${{ secrets.FTP_PASSWORD }}
+        protocol: ftp
+        port: 21
+        security: loose
+        local-dir: vendor/
+        server-dir: vendor/
+        timeout: 1800000
+
+    # 7. Sync Compiled Vite Assets directly to public/
     - name: Deploy Assets to public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
@@ -111,10 +124,8 @@ jobs:
         exclude: |
           hot
           storage
-          .htaccess
-          index.php
 
-    # 7. Run migrations via HTTPS deploy hook (no SSH required)
+    # 8. Run migrations via HTTPS deploy hook (no SSH required)
     - name: Run migrations on server
       env:
         DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
