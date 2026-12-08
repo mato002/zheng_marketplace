@@ -1,7 +1,14 @@
-name: Run Database Migrations
+name: Migrate Production Database
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
   migrate:

@@ -6,6 +6,13 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   web-deploy:
     name: Build & Sync Project Files
@@ -13,6 +20,16 @@ jobs:
     steps:
     - name: Get Latest Code
       uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        tools: composer:v2
+        coverage: none
+
+    - name: Install production dependencies
+      run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -52,19 +69,35 @@ jobs:
 
         echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
 
+    - name: Validate deployment credentials
+      env:
+        FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+        FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      run: |
+        missing=0
+        for name in FTP_USERNAME FTP_PASSWORD DEPLOY_HOOK_URL DEPLOY_TOKEN; do
+          if [ -z "${!name}" ]; then
+            echo "::error::Required GitHub Actions secret $name is missing. Configure it before deploying."
+            missing=1
+          fi
+        done
+        if [ "$missing" -ne 0 ]; then exit 1; fi
+
     - name: Sync Production Files to Server
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
         server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ftp
-        port: 21
-        security: loose
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || '21' }}
+        security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: ./
-        server-dir: ../../deriv.updrivehub.com/deriv/public_html
+        server-dir: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html' }}
         timeout: 1200000
-        state-name: deploy-state
+        state-name: app-deploy-state
         exclude: |
           **/.git*/**
           **/.github/**
@@ -94,33 +127,20 @@ jobs:
           **/public/hot
           **/public/storage
 
-    # 6. Sync vendor directory (Laravel dependencies)
-    - name: Deploy vendor directory
-      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-      with:
-        server: ${{ env.FTP_HOST }}
-        username: ${{ secrets.FTP_USERNAME }}
-        password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ftp
-        port: 21
-        security: loose
-        local-dir: vendor/
-        server-dir: ../../deriv.updrivehub.com/deriv/public_html/vendor
-        timeout: 1800000
-
-    # 7. Sync Compiled Vite Assets directly to public/
+    # Copy Laravel's public entry point and assets to the configured web root.
     - name: Deploy Assets to public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
         server: ${{ env.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ftp
-        port: 21
-        security: loose
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || '21' }}
+        security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: public/
-        server-dir: ../../deriv.updrivehub.com/deriv/public_html
+        server-dir: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html' }}
         timeout: 600000
+        state-name: public-deploy-state
         exclude: |
           hot
           storage
@@ -131,10 +151,6 @@ jobs:
         DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       run: |
-        if [ -z "$DEPLOY_HOOK_URL" ] || [ -z "$DEPLOY_TOKEN" ]; then
-          echo "DEPLOY_HOOK_URL or DEPLOY_TOKEN not set — skipping automated migrations."
-          exit 0
-        fi
         curl --fail-with-body -X POST "$DEPLOY_HOOK_URL" \
           -H "Authorization: Bearer $DEPLOY_TOKEN" \
           -H "Accept: application/json" \

@@ -63,14 +63,14 @@ Or run the bundled script from the app root:
 bash scripts/post-deploy.sh
 ```
 
-### Automated deploy (GitHub Actions — no SSH)
+### Automated FTP deploy (GitHub Actions — no SSH)
 
 The workflow in `.github/workflows/deploy.yml`:
 
-1. Builds frontend assets
-2. FTP syncs the Laravel app
-3. FTP syncs compiled assets to `public_html/` (never overwrites live `index.php`)
-4. **HTTPS hook:** calls `POST /_deploy/run` → `migrate --force` + cache refresh
+1. Installs production Composer dependencies and builds frontend assets
+2. FTP syncs the Laravel app, including `vendor/`
+3. FTP syncs Laravel `public/` files to the web root, excluding `storage/` and `hot`
+4. **HTTPS hook:** calls `POST /_deploy/run` → applies pending migrations and refreshes caches
 
 This works on **FTP-only cPanel** — no SSH or Terminal required.
 
@@ -113,6 +113,10 @@ Put the **hostname in a Variable** (not a secret) so GitHub can show it in logs 
 | Variable | Value |
 |----------|--------|
 | `FTP_SERVER` | Hostname only, e.g. `ftp.zhengkyc.com` or `server172.web-hosting.com` |
+| `FTP_SERVER_DIR` | Remote app/web root path, relative to the FTP login directory. Defaults to `../../deriv.updrivehub.com/deriv/public_html`. |
+| `FTP_PROTOCOL` | Optional: `ftps` (default) or `ftp` if the host only supports plain FTP |
+| `FTP_PORT` | Optional: `21` (default), or the port shown by cPanel |
+| `FTP_SECURITY` | Optional: `loose` (default); use `strict` if the server certificate validates correctly |
 
 **Secrets**
 
@@ -139,7 +143,7 @@ Repo → **Settings → Secrets and variables → Actions → Variables**
 
 Actions → **Deploy Laravel via FTP** → **Run workflow**
 
-#### Optional: auto migrations after deploy
+#### Required: automatic migrations after deploy
 
 Add to production `.env`:
 
@@ -154,9 +158,15 @@ GitHub secrets:
 | `DEPLOY_HOOK_URL` | `https://zhengkyc.com/_deploy/run` |
 | `DEPLOY_TOKEN` | Same string as production `.env` |
 
-If these are missing, deploy still uploads files but skips migrations.
+Both secrets are required by the workflow, which checks them before uploading. The hook uses `migrate --force`, preserving production rows while applying pending migrations.
 
 **Security:** Wrong token → 403. No token in `.env` → 404.
+
+### Run migrations separately
+
+After the matching application code has been uploaded, open GitHub → **Actions** → **Migrate Production Database** → **Run workflow**. This manual workflow calls the same authenticated hook without running an FTP upload. It applies pending migrations and refreshes Laravel caches. It also safely ensures the base country and category catalog exists.
+
+The deploy and migration workflows share a concurrency lock so they do not run against production at the same time.
 
 ## 3. Queue worker (required)
 

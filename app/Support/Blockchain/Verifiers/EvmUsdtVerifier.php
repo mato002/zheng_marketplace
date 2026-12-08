@@ -46,7 +46,7 @@ class EvmUsdtVerifier implements NetworkVerifier
             return VerificationResult::pending('Transaction receipt not available yet.');
         }
 
-        if (($receipt['status'] ?? null) !== '0x1') {
+        if (strtolower((string) ($receipt['status'] ?? '')) !== '0x1') {
             return VerificationResult::failed('Transaction failed on-chain.');
         }
 
@@ -110,14 +110,25 @@ class EvmUsdtVerifier implements NetworkVerifier
             'apikey' => $apiKey,
         ]);
 
-        $latest = $this->hexToInt($response->json('result', '0x0'));
+        if (! $response->successful()) {
+            return 0;
+        }
+
+        $latestBlock = $response->json('result');
+        if (! is_string($latestBlock) || ! str_starts_with(strtolower($latestBlock), '0x')) {
+            return 0;
+        }
+
+        $latest = $this->hexToInt($latestBlock);
 
         return max(0, $latest - $txBlock + 1);
     }
 
     private function hexToInt(string $hex): int
     {
-        return (int) hexdec(ltrim($hex, '0x') ?: '0');
+        $digits = preg_replace('/^0x/i', '', trim($hex)) ?? '';
+
+        return $digits === '' || ! ctype_xdigit($digits) ? 0 : (int) hexdec($digits);
     }
 
     private function topicToAddress(string $topic): string

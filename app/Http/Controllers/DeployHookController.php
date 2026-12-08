@@ -25,9 +25,8 @@ class DeployHookController extends Controller
         try {
             Artisan::call('config:clear');
 
-            // This is intentionally destructive: it drops every application table
-            // and recreates the schema from the current migration files.
-            Artisan::call('migrate:fresh', ['--force' => true]);
+            // Apply pending schema changes without deleting production data.
+            Artisan::call('migrate', ['--force' => true, '--no-interaction' => true]);
             $migrateOutput = trim(Artisan::output());
 
             // Seed the base catalog needed by the public marketplace.

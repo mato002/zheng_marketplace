@@ -63,12 +63,14 @@ class CategorySeeder extends Seeder
             $slug = Str::slug($data['name']);
             $imagePath = $icons[$index % count($icons)];
 
-            Category::create([
-                ...$data,
-                'slug' => $slug,
-                'image' => $imagePath,
-                'is_active' => true,
-            ]);
+            Category::firstOrCreate(
+                ['slug' => $slug],
+                [
+                    ...$data,
+                    'image' => $imagePath,
+                    'is_active' => true,
+                ],
+            );
         }
     }
 }
