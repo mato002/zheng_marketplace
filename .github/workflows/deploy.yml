@@ -45,6 +45,7 @@ jobs:
     - name: Validate FTP host
       env:
         FTP_SERVER_RAW: ${{ vars.FTP_SERVER || secrets.FTP_SERVER }}
+        FTP_SERVER_DIR_RAW: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html/' }}
       run: |
         HOST="$FTP_SERVER_RAW"
         HOST="${HOST#"${HOST%%[![:space:]]*}"}"
@@ -68,6 +69,17 @@ jobs:
         fi
 
         echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
+
+        SERVER_DIR="$FTP_SERVER_DIR_RAW"
+        SERVER_DIR="${SERVER_DIR#"${SERVER_DIR%%[![:space:]]*}"}"
+        SERVER_DIR="${SERVER_DIR%"${SERVER_DIR##*[![:space:]]}"}"
+        if [ -z "$SERVER_DIR" ]; then
+          echo "::error::FTP_SERVER_DIR is empty. Set it to the remote directory relative to the FTP login."
+          exit 1
+        fi
+        while [[ "$SERVER_DIR" == */ ]]; do SERVER_DIR="${SERVER_DIR%/}"; done
+        SERVER_DIR="$SERVER_DIR/"
+        echo "FTP_SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
 
     - name: Validate deployment credentials
       env:
@@ -95,7 +107,7 @@ jobs:
         port: ${{ vars.FTP_PORT || '21' }}
         security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: ./
-        server-dir: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html' }}
+        server-dir: ${{ env.FTP_SERVER_DIR }}
         timeout: 1200000
         state-name: app-deploy-state
         exclude: |
@@ -138,7 +150,7 @@ jobs:
         port: ${{ vars.FTP_PORT || '21' }}
         security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: public/
-        server-dir: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html' }}
+        server-dir: ${{ env.FTP_SERVER_DIR }}
         timeout: 600000
         state-name: public-deploy-state
         exclude: |
