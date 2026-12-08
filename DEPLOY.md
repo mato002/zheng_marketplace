@@ -4,6 +4,8 @@ Use this on production (e.g. zhengkyc.com) after uploading code.
 
 ## 1. Environment
 
+The current Composer lockfile requires **PHP 8.4.1 or newer**. Set the cPanel website runtime to PHP 8.4 (or newer) as well as using the same version in the GitHub Actions build.
+
 Copy `.env.example` values you need, then set at least:
 
 | Key | Notes |

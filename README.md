@@ -14,7 +14,7 @@ Zheng Marketplace is a Laravel marketplace for digital services and downloadable
 
 ## Technical overview
 
-- Laravel 13 and PHP 8.3+
+- Laravel 13 and PHP 8.4.1+
 - MySQL in production; PHPUnit is configured for SQLite in memory
 - Vite, Alpine.js, Tailwind CSS, and Blade views
 - Queue jobs verify submitted USDT transfers; `payments:verify-pending` retries submitted payments on the scheduler
