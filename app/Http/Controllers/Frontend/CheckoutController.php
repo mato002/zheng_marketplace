@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\VerifyUsdtPaymentJob;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentAttempt;
+use App\Models\Setting;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\PaymentSubmittedNotification;
@@ -13,6 +15,7 @@ use App\Support\Blockchain\BlockchainVerifier;
 use App\Support\Blockchain\VerificationResult;
 use App\Support\Cart;
 use App\Support\UsdtNetworks;
+use App\Services\PaystackGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -27,14 +30,17 @@ class CheckoutController extends Controller
         Cart::sync();
         abort_unless(! Cart::isEmpty(), 404);
 
-        if (! UsdtNetworks::paymentsEnabled()) {
+        $networks = UsdtNetworks::paymentsEnabled() ? UsdtNetworks::enabled() : [];
+        $paystackEnabled = app(PaystackGateway::class)->enabled();
+        if ($networks === [] && ! $paystackEnabled) {
             return $this->paymentsUnavailableResponse();
         }
 
         return view('frontend.checkout.create', [
             'lines' => Cart::lines(),
             'total' => Cart::subtotal(),
-            'networks' => UsdtNetworks::enabled(),
+            'networks' => $networks,
+            'paystackEnabled' => $paystackEnabled,
         ]);
     }
 
@@ -43,7 +49,7 @@ class CheckoutController extends Controller
         abort_unless($service->status === 'active', 404);
         abort_unless($service->price_type === 'fixed' && $service->price > 0, 404);
 
-        if (! UsdtNetworks::paymentsEnabled()) {
+        if (! UsdtNetworks::paymentsEnabled() && ! app(PaystackGateway::class)->enabled()) {
             return $this->paymentsUnavailableResponse();
         }
 
@@ -52,7 +58,7 @@ class CheckoutController extends Controller
         return redirect()->route('checkout.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PaystackGateway $paystack)
     {
         Cart::sync();
         abort_unless(! Cart::isEmpty(), 422);
@@ -60,8 +66,12 @@ class CheckoutController extends Controller
         $lines = Cart::lines();
         abort_unless($lines->isNotEmpty(), 422);
 
-        $enabledKeys = array_keys(UsdtNetworks::enabled());
-        if (count($enabledKeys) === 0) {
+        $enabledNetworks = UsdtNetworks::paymentsEnabled() ? UsdtNetworks::enabled() : [];
+        $enabledKeys = array_keys($enabledNetworks);
+        $enabledMethods = [];
+        if ($enabledKeys !== []) $enabledMethods[] = 'usdt';
+        if ($paystack->enabled()) $enabledMethods[] = 'paystack';
+        if ($enabledMethods === []) {
             return $this->paymentsUnavailableResponse();
         }
 
@@ -69,11 +79,12 @@ class CheckoutController extends Controller
             'guest_name' => 'required|string|max:120',
             'guest_email' => 'required|email|max:255',
             'guest_telegram' => 'nullable|string|max:120',
-            'payment_network' => ['required', Rule::in($enabledKeys)],
+            'payment_method' => ['required', Rule::in($enabledMethods)],
+            'payment_network' => [Rule::requiredIf(fn () => $request->input('payment_method') === 'usdt'), 'nullable', Rule::in($enabledKeys)],
         ]);
 
-        $wallet = UsdtNetworks::wallet($validated['payment_network']);
-        abort_unless($wallet, 422, 'Selected network is not configured.');
+        $wallet = $validated['payment_method'] === 'usdt' ? UsdtNetworks::wallet($validated['payment_network']) : null;
+        abort_if($validated['payment_method'] === 'usdt' && ! $wallet, 422, 'Selected network is not configured.');
 
         $subtotal = Cart::subtotal();
         $primaryService = $lines->count() === 1 ? $lines->first()['service'] : null;
@@ -87,7 +98,10 @@ class CheckoutController extends Controller
             ? $sellerIds->first()
             : $defaultSeller?->id;
 
-        $order = DB::transaction(function () use ($validated, $wallet, $subtotal, $orderSellerId, $lines, $primaryService, $defaultSeller) {
+        $paymentMethod = $validated['payment_method'];
+        $paymentCurrency = $paymentMethod === 'paystack' ? $paystack->currency() : 'USD';
+        $commissionPercent = min(50, max(0, (float) Setting::get('marketplace_commission_percent', 0)));
+        $order = DB::transaction(function () use ($validated, $wallet, $subtotal, $orderSellerId, $lines, $primaryService, $defaultSeller, $paymentMethod, $paymentCurrency, $commissionPercent) {
             $order = Order::create([
                 'buyer_id' => auth()->id(),
                 'seller_id' => $orderSellerId,
@@ -96,9 +110,11 @@ class CheckoutController extends Controller
                 'guest_email' => $validated['guest_email'],
                 'guest_telegram' => $validated['guest_telegram'] ?? null,
                 'amount' => $subtotal,
-                'payment_amount_usdt' => $subtotal,
-                'payment_method' => 'usdt',
-                'payment_network' => $validated['payment_network'],
+                'commission_percent' => $commissionPercent,
+                'payment_amount_usdt' => $paymentMethod === 'usdt' ? $subtotal : null,
+                'payment_method' => $paymentMethod,
+                'payment_currency' => $paymentCurrency,
+                'payment_network' => $paymentMethod === 'usdt' ? $validated['payment_network'] : null,
                 'payment_address' => $wallet,
                 'payment_status' => 'awaiting_payment',
                 'status' => 'pending',
@@ -122,6 +138,16 @@ class CheckoutController extends Controller
 
         Cart::clear();
 
+        if ($paymentMethod === 'paystack') {
+            $authorizationUrl = $this->initializePaystackAttempt($order, $paystack);
+            if ($authorizationUrl) {
+                return redirect()->away($authorizationUrl);
+            }
+
+            return redirect()->to($order->payUrl())
+                ->with('error', 'The order was created, but Paystack checkout could not start. Try again from the payment page.');
+        }
+
         return redirect()->to($order->payUrl())
             ->with('success', 'Order created. Send the exact USDT amount on the selected network.');
     }
@@ -132,7 +158,7 @@ class CheckoutController extends Controller
             ->with(['service', 'items.service'])
             ->firstOrFail();
 
-        abort_unless($order->payment_method === 'usdt', 404);
+        abort_unless(in_array($order->payment_method, ['usdt', 'paystack'], true), 404);
         abort_unless(
             $order->canAccessOrder($request->query('token'), $request->user()),
             403,
@@ -144,6 +170,8 @@ class CheckoutController extends Controller
             'network' => $order->networkMeta(),
             'items' => $order->resolvedItems(),
             'accessToken' => $request->query('token'),
+            'paystackEnabled' => app(PaystackGateway::class)->enabled(),
+            'latestPaymentAttempt' => $order->paymentAttempts()->latest()->first(),
         ]);
     }
 
@@ -244,5 +272,36 @@ class CheckoutController extends Controller
     private function paymentsUnavailableResponse()
     {
         return response()->view('frontend.checkout.unavailable', [], 503);
+    }
+
+    private function initializePaystackAttempt(Order $order, PaystackGateway $gateway): ?string
+    {
+        $amountSubunits = (int) round(((float) $order->amount) * 100);
+        $attempt = $order->paymentAttempts()->create([
+            'provider' => 'paystack',
+            'reference' => $gateway->newReference(),
+            'amount_subunits' => $amountSubunits,
+            'currency' => $order->payment_currency,
+            'status' => 'initializing',
+        ]);
+
+        try {
+            $checkout = $gateway->initialize(
+                (string) $order->customerEmail(),
+                $amountSubunits,
+                $order->payment_currency,
+                $attempt->reference,
+                route('paystack.callback'),
+                ['order_number' => $order->order_number]
+            );
+            $attempt->update(['authorization_url' => $checkout['authorization_url'], 'status' => 'pending']);
+
+            return $checkout['authorization_url'];
+        } catch (\Throwable $exception) {
+            $attempt->update(['status' => 'failed']);
+            report($exception);
+
+            return null;
+        }
     }
 }

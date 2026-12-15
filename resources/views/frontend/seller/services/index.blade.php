@@ -16,12 +16,22 @@
             @include('frontend.seller.partials.sidebar')
 
             <div class="flex-1 min-w-0">
+                @if(session('success'))
+                    <div class="mb-4 rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-sm text-success">{{ session('success') }}</div>
+                @endif
                 <div class="bg-white rounded-2xl border border-border overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+                        <div>
+                            <h2 class="font-semibold text-dark">Your listings</h2>
+                            <p class="mt-1 text-xs text-secondary-text">New and edited listings go to admin review before publishing.</p>
+                        </div>
+                        <a href="{{ route('seller.services.create') }}" class="btn-primary whitespace-nowrap">Create listing</a>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="bg-gray-50 border-b border-border text-left text-xs uppercase text-secondary-text">
                                 <tr>
-                                    <th class="px-5 py-3">{{ __('site.common.order') }}</th>
+                                    <th class="px-5 py-3">Listing</th>
                                     <th class="px-5 py-3">{{ __('site.filters.category') }}</th>
                                     <th class="px-5 py-3">{{ __('site.common.price') }}</th>
                                     <th class="px-5 py-3">Status</th>
@@ -41,7 +51,18 @@
                                                 {{ __('site.services.contact_for_price') }}
                                             @endif
                                         </td>
-                                        <td class="px-5 py-4 capitalize">{{ $service->status }}</td>
+                                        <td class="px-5 py-4">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <span class="capitalize">{{ $service->status === 'draft' ? 'Pending review' : $service->status }}</span>
+                                                <div class="flex items-center gap-3">
+                                                    <a href="{{ route('seller.services.edit', $service) }}" class="text-primary hover:underline">Edit</a>
+                                                    <form method="POST" action="{{ route('seller.services.destroy', $service) }}" onsubmit="return confirm('Delete or archive this listing?')">
+                                                        @csrf @method('DELETE')
+                                                        <button class="text-danger hover:underline">Remove</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>

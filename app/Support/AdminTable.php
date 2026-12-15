@@ -233,7 +233,7 @@ class AdminTable
                 'filters' => [
                     'status' => ['label' => 'Order status', 'options' => ['pending' => 'Pending', 'paid' => 'Paid', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'disputed' => 'Disputed']],
                     'payment_status' => ['label' => 'Payment', 'options' => ['awaiting_payment' => 'Awaiting payment', 'submitted' => 'Submitted', 'confirmed' => 'Confirmed', 'rejected' => 'Rejected']],
-                    'payment_method' => ['label' => 'Method', 'options' => ['usdt' => 'USDT']],
+                    'payment_method' => ['label' => 'Method', 'options' => ['usdt' => 'USDT', 'paystack' => 'Paystack']],
                 ],
                 'columns' => [
                     'Order' => 'order_number',

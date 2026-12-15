@@ -48,6 +48,14 @@
                     </div>
                 </div>
 
+                @if($order->dispute_reason)
+                    <div class="mt-5 rounded-lg border border-danger/20 bg-danger/5 p-4">
+                        <h4 class="font-semibold text-danger">Buyer dispute</h4>
+                        <p class="mt-2 whitespace-pre-wrap text-sm text-primary-text">{{ $order->dispute_reason }}</p>
+                        <p class="mt-2 text-xs text-secondary-text">Opened {{ $order->disputed_at?->format('M j, Y g:i a') ?? '—' }}@if($order->dispute_resolved_at) · Resolved {{ $order->dispute_resolved_at->format('M j, Y g:i a') }}@endif</p>
+                    </div>
+                @endif
+
                 <div class="mt-6">
                     <span class="block text-sm text-secondary-text mb-2">Order Items</span>
                     @php $lineItems = $order->resolvedItems(); @endphp

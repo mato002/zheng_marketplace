@@ -38,6 +38,9 @@ Route::post('/_deploy/run', [DeployHookController::class, 'run'])
     ->middleware('throttle:6,1')
     ->name('deploy.run');
 
+Route::get('/paystack/callback', [\App\Http\Controllers\Frontend\PaystackController::class, 'callback'])->name('paystack.callback');
+Route::post('/webhooks/paystack', [\App\Http\Controllers\Frontend\PaystackController::class, 'webhook'])->name('paystack.webhook');
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/favicon.ico', FaviconController::class)->name('favicon');
 Route::get('/share-image.svg', \App\Http\Controllers\Frontend\ShareImageController::class)->name('share.image');
@@ -62,7 +65,11 @@ Route::get('/checkout', [\App\Http\Controllers\Frontend\CheckoutController::clas
 Route::post('/checkout', [\App\Http\Controllers\Frontend\CheckoutController::class, 'store'])->name('checkout.store');
 Route::get('/checkout/{service:slug}', [\App\Http\Controllers\Frontend\CheckoutController::class, 'quickBuy'])->name('checkout.quick');
 Route::get('/pay/{orderNumber}', [\App\Http\Controllers\Frontend\CheckoutController::class, 'pay'])->name('checkout.pay');
+Route::post('/pay/{order}/paystack', [\App\Http\Controllers\Frontend\PaystackController::class, 'start'])->name('paystack.start');
 Route::post('/pay/{orderNumber}/tx', [\App\Http\Controllers\Frontend\CheckoutController::class, 'submitTx'])->name('checkout.submit-tx');
+Route::get('/pay/{orderNumber}/items/{item}/delivery', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'download'])->name('checkout.delivery.download');
+Route::post('/pay/{orderNumber}/items/{item}/accept', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'accept'])->name('checkout.delivery.accept');
+Route::post('/pay/{orderNumber}/dispute', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'dispute'])->name('checkout.dispute');
 Route::get('/pay/{orderNumber}/tx', [\App\Http\Controllers\Frontend\CheckoutController::class, 'redirectFromTxSubmit'])->name('checkout.submit-tx.get');
 Route::get('/pay/{orderNumber}/document/{orderItem?}', [\App\Http\Controllers\Frontend\CheckoutController::class, 'downloadDocument'])->name('checkout.download');
 
@@ -126,6 +133,10 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::resource('leads', LeadController::class)->except(['create', 'store', 'edit']);
     
     Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::get('/seller-applications', [\App\Http\Controllers\Admin\SellerApplicationController::class, 'index'])->name('seller-applications.index');
+    Route::patch('/seller-applications/{sellerApplication}', [\App\Http\Controllers\Admin\SellerApplicationController::class, 'review'])->name('seller-applications.review');
+    Route::get('/payouts', [\App\Http\Controllers\Admin\PayoutController::class, 'index'])->name('payouts.index');
+    Route::patch('/payouts/{payoutRequest}', [\App\Http\Controllers\Admin\PayoutController::class, 'update'])->name('payouts.update');
     Route::post('/moderation/service/{service}/approve', [ModerationController::class, 'approveService'])->name('moderation.service.approve');
     Route::post('/moderation/service/{service}/reject', [ModerationController::class, 'rejectService'])->name('moderation.service.reject');
     Route::post('/moderation/buy-request/{buyRequest}/approve', [ModerationController::class, 'approveBuyRequest'])->name('moderation.buy-request.approve');
@@ -144,9 +155,13 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
 Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'dashboard'])->name('account.dashboard');
+    Route::get('/account/seller-application', [\App\Http\Controllers\Frontend\SellerApplicationController::class, 'create'])->name('seller.application.create');
+    Route::post('/account/seller-application', [\App\Http\Controllers\Frontend\SellerApplicationController::class, 'store'])->name('seller.application.store');
     Route::get('/account/orders', [AccountController::class, 'orders'])->name('account.orders.index');
     Route::get('/account/orders/{order:order_number}', [AccountController::class, 'show'])->name('account.orders.show');
     Route::get('/account/orders/{order:order_number}/document/{orderItem?}', [AccountController::class, 'downloadDocument'])->name('account.orders.download');
+    Route::post('/account/orders/{order:order_number}/items/{item}/accept', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'accept'])->name('account.orders.items.accept');
+    Route::post('/account/orders/{order:order_number}/dispute', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'dispute'])->name('account.orders.dispute');
 
     Route::get('/account/wishlist', [\App\Http\Controllers\Frontend\WishlistController::class, 'index'])->name('account.wishlist');
     Route::post('/account/wishlist/{service}', [\App\Http\Controllers\Frontend\WishlistController::class, 'store'])->name('account.wishlist.store');
@@ -171,8 +186,27 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'seller'])->prefix('seller')->name('seller.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Frontend\Seller\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/services', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/create', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'create'])->name('services.create');
+    Route::post('/services', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'store'])->name('services.store');
+    Route::get('/services/{service}/edit', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'edit'])->name('services.edit');
+    Route::put('/services/{service}', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'update'])->name('services.update');
+    Route::delete('/services/{service}', [\App\Http\Controllers\Frontend\Seller\ServiceController::class, 'destroy'])->name('services.destroy');
     Route::get('/orders', [\App\Http\Controllers\Frontend\Seller\OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order:order_number}', [\App\Http\Controllers\Frontend\Seller\OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order:order_number}/items/{item}/start', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'startWork'])->name('orders.items.start');
+    Route::post('/orders/{order:order_number}/items/{item}/deliver', [\App\Http\Controllers\Frontend\FulfillmentController::class, 'deliver'])->name('orders.items.deliver');
+    Route::get('/payouts', [\App\Http\Controllers\Frontend\Seller\PayoutController::class, 'index'])->name('payouts.index');
+    Route::post('/payouts', [\App\Http\Controllers\Frontend\Seller\PayoutController::class, 'request'])->name('payouts.request');
 });
+
+Route::middleware('auth')->prefix('account/messages')->name('account.messages.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Frontend\ConversationController::class, 'index'])->name('index');
+    Route::get('/{conversation}/attachments/{message}', [\App\Http\Controllers\Frontend\ConversationController::class, 'downloadAttachment'])->name('attachment');
+    Route::get('/{conversation}', [\App\Http\Controllers\Frontend\ConversationController::class, 'show'])->name('show');
+    Route::post('/{conversation}', [\App\Http\Controllers\Frontend\ConversationController::class, 'reply'])->name('reply');
+});
+
+Route::middleware('auth')->post('/services/{service}/messages', [\App\Http\Controllers\Frontend\ConversationController::class, 'start'])
+    ->name('services.messages.start');
 
 require __DIR__.'/auth.php';

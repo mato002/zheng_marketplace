@@ -18,6 +18,8 @@
             @include('frontend.seller.partials.sidebar')
 
             <div class="flex-1 min-w-0 space-y-6">
+                @if(session('success'))<div class="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-sm text-success">{{ session('success') }}</div>@endif
+                @if($errors->any())<div class="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">{{ $errors->first() }}</div>@endif
                 <div class="bg-white rounded-2xl border border-border p-5 sm:p-6">
                     <h2 class="font-heading font-semibold text-dark mb-4">{{ __('site.account.order_items') }}</h2>
                     <div class="space-y-3">
@@ -28,6 +30,30 @@
                                     <p class="text-xs text-secondary-text">{{ __('site.cart.qty') }} {{ $item->quantity }}</p>
                                 </div>
                                 <p class="font-semibold text-dark">${{ number_format((float) $item->line_total, 2) }}</p>
+                            </div>
+                            <div class="rounded-xl bg-secondary-bg p-4">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-secondary-text">Fulfillment · <span class="capitalize text-dark">{{ str_replace('_', ' ', $item->fulfillment_status) }}</span></p>
+                                @if($item->service?->isPayToDownload())
+                                    <p class="mt-2 text-sm text-secondary-text">This item is delivered automatically after payment through the buyer’s download link.</p>
+                                @elseif($order->isPaymentConfirmed() && $order->status !== 'disputed' && !in_array($item->fulfillment_status, ['accepted', 'disputed'], true))
+                                    @if($item->fulfillment_status === 'delivered')
+                                        <p class="mt-2 text-sm text-secondary-text">Delivery has been sent to the buyer. They can accept it or raise an issue.</p>
+                                    @else
+                                        @if($item->fulfillment_status !== 'in_progress')
+                                            <form method="POST" action="{{ route('seller.orders.items.start', [$order, $item]) }}" class="mt-3">@csrf<button class="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary">Start work</button></form>
+                                        @endif
+                                        <form method="POST" action="{{ route('seller.orders.items.deliver', [$order, $item]) }}" enctype="multipart/form-data" class="mt-4 space-y-3">
+                                            @csrf
+                                            <label class="block text-xs font-medium text-secondary-text">Delivery message<textarea name="delivery_message" rows="3" maxlength="10000" class="form-textarea mt-1 w-full" placeholder="Explain what you completed or how to use the delivery"></textarea></label>
+                                            <label class="block text-xs font-medium text-secondary-text">Optional delivery file<input type="file" name="delivery_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.zip" class="mt-1 block w-full text-xs"></label>
+                                            <button class="btn-primary">Send delivery to buyer</button>
+                                        </form>
+                                    @endif
+                                @elseif($item->fulfillment_status === 'accepted')
+                                    <p class="mt-2 text-sm text-success">Buyer accepted this delivery.</p>
+                                @elseif(!$order->isPaymentConfirmed())
+                                    <p class="mt-2 text-sm text-secondary-text">Fulfillment actions unlock after payment is confirmed.</p>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -40,7 +66,7 @@
                     </div>
                     <div>
                         <p class="text-secondary-text">{{ __('site.checkout.total_due') }}</p>
-                        <p class="font-semibold text-dark mt-1">{{ number_format((float) $order->payment_amount_usdt, 2) }} USDT</p>
+                        <p class="font-semibold text-dark mt-1">{{ $order->payment_method === 'paystack' ? $order->payment_currency.' '.number_format((float) $order->amount, 2) : number_format((float) $order->payment_amount_usdt, 2).' USDT' }}</p>
                     </div>
                     <div>
                         <p class="text-secondary-text">{{ __('site.checkout.your_name') }}</p>

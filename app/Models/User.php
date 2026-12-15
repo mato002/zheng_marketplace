@@ -91,4 +91,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Order::class, 'seller_id');
     }
+
+    public function sellerApplication()
+    {
+        return $this->hasOne(SellerApplication::class);
+    }
+
+    public function sellerPayoutRequests()
+    {
+        return $this->hasMany(SellerPayoutRequest::class, 'seller_id');
+    }
 }

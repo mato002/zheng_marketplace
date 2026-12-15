@@ -35,11 +35,15 @@ class PaymentConfirmedNotification extends Notification
             ? route('account.orders.show', $order)
             : route('orders.lookup');
 
+        $paymentSummary = $order->payment_method === 'paystack'
+            ? ($order->payment_currency.' '.number_format((float) $order->amount, 2).' via Paystack')
+            : (number_format((float) $order->payment_amount_usdt, 2).' USDT');
+
         $mail = (new MailMessage)
             ->subject("Payment confirmed — {$order->order_number}")
             ->greeting('Hello '.$order->customerName().',')
-            ->line('Your USDT payment for order **'.$order->order_number.'** has been confirmed.')
-            ->line('Amount: '.number_format((float) $order->payment_amount_usdt, 2).' USDT')
+            ->line('Your payment for order **'.$order->order_number.'** has been confirmed.')
+            ->line('Amount: '.$paymentSummary)
             ->line('Items: '.$order->summaryTitle());
 
         if ($order->downloadableItems()->isNotEmpty()) {
@@ -62,7 +66,7 @@ class PaymentConfirmedNotification extends Notification
         return [
             'type' => 'payment_confirmed',
             'order_number' => $this->order->order_number,
-            'amount' => (float) $this->order->payment_amount_usdt,
+            'amount' => (float) $this->order->amount,
             'message' => 'Payment confirmed for order '.$this->order->order_number.'. Downloads are unlocked.',
             'url' => $this->order->buyer_id
                 ? route('account.orders.show', $this->order)

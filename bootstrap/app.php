@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             '/_deploy/run',
+            '/webhooks/paystack',
         ]);
 
         $middleware->alias([
@@ -27,6 +28,6 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->is('_deploy/*'),
+            fn (Request $request) => $request->is('api/*') || $request->is('_deploy/*') || $request->is('webhooks/*'),
         );
     })->create();

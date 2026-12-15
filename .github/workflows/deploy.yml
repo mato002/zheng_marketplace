@@ -45,7 +45,7 @@ jobs:
     - name: Validate FTP host
       env:
         FTP_SERVER_RAW: ${{ vars.FTP_SERVER || secrets.FTP_SERVER }}
-        FTP_SERVER_DIR_RAW: ${{ vars.FTP_SERVER_DIR || '../../deriv.updrivehub.com/deriv/public_html/' }}
+        FTP_APP_DIR_RAW: ${{ vars.FTP_APP_DIR || '../../zhengkyc.com/' }}
       run: |
         HOST="$FTP_SERVER_RAW"
         HOST="${HOST#"${HOST%%[![:space:]]*}"}"
@@ -70,16 +70,23 @@ jobs:
 
         echo "FTP_HOST=$HOST" >> "$GITHUB_ENV"
 
-        SERVER_DIR="$FTP_SERVER_DIR_RAW"
-        SERVER_DIR="${SERVER_DIR#"${SERVER_DIR%%[![:space:]]*}"}"
-        SERVER_DIR="${SERVER_DIR%"${SERVER_DIR##*[![:space:]]}"}"
-        if [ -z "$SERVER_DIR" ]; then
-          echo "::error::FTP_SERVER_DIR is empty. Set it to the remote directory relative to the FTP login."
+        APP_DIR="$FTP_APP_DIR_RAW"
+        APP_DIR="${APP_DIR#"${APP_DIR%%[![:space:]]*}"}"
+        APP_DIR="${APP_DIR%"${APP_DIR##*[![:space:]]}"}"
+        if [ -z "$APP_DIR" ]; then
+          echo "::error::FTP_APP_DIR is empty. Set it to the Laravel app directory relative to the FTP login."
           exit 1
         fi
-        while [[ "$SERVER_DIR" == */ ]]; do SERVER_DIR="${SERVER_DIR%/}"; done
-        SERVER_DIR="$SERVER_DIR/"
-        echo "FTP_SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
+        while [[ "$APP_DIR" == */ ]]; do APP_DIR="${APP_DIR%/}"; done
+        if [ "${APP_DIR##*/}" != "zhengkyc.com" ]; then
+          echo "::error::FTP_APP_DIR must end in zhengkyc.com. Got: $APP_DIR"
+          exit 1
+        fi
+        APP_DIR="$APP_DIR/"
+        echo "FTP_APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+        echo "FTP_PUBLIC_DIR=${APP_DIR}public/" >> "$GITHUB_ENV"
+        echo "Laravel app target: $APP_DIR"
+        echo "Web document root target: ${APP_DIR}public/"
 
     - name: Validate deployment credentials
       env:
@@ -96,6 +103,14 @@ jobs:
           fi
         done
         if [ "$missing" -ne 0 ]; then exit 1; fi
+        HOOK_URL="${DEPLOY_HOOK_URL%/}"
+        case "$HOOK_URL" in
+          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run) ;;
+          *)
+            echo "::error::DEPLOY_HOOK_URL must target https://zhengkyc.com/_deploy/run or https://www.zhengkyc.com/_deploy/run."
+            exit 1
+            ;;
+        esac
 
     - name: Sync Production Files to Server
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -107,7 +122,7 @@ jobs:
         port: ${{ vars.FTP_PORT || '21' }}
         security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: ./
-        server-dir: ${{ env.FTP_SERVER_DIR }}
+        server-dir: ${{ env.FTP_APP_DIR }}
         timeout: 1200000
         state-name: app-deploy-state
         exclude: |
@@ -138,8 +153,10 @@ jobs:
           **/storage/pail/**
           **/public/hot
           **/public/storage
+          **/public/**
+          **/storage/**
 
-    # Copy Laravel's public entry point and assets to the configured web root.
+    # The domain document root is the Laravel public/ directory.
     - name: Deploy Assets to public/
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
@@ -150,7 +167,7 @@ jobs:
         port: ${{ vars.FTP_PORT || '21' }}
         security: ${{ vars.FTP_SECURITY || 'loose' }}
         local-dir: public/
-        server-dir: ${{ env.FTP_SERVER_DIR }}
+        server-dir: ${{ env.FTP_PUBLIC_DIR }}
         timeout: 600000
         state-name: public-deploy-state
         exclude: |
@@ -163,7 +180,13 @@ jobs:
         DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       run: |
-        curl --fail-with-body -X POST "$DEPLOY_HOOK_URL" \
+        response=$(curl --silent --show-error --fail-with-body --max-time 180 \
+          --request POST "$DEPLOY_HOOK_URL" \
           -H "Authorization: Bearer $DEPLOY_TOKEN" \
           -H "Accept: application/json" \
-          --retry 3 --retry-delay 10
+          --retry 3 --retry-delay 10)
+        echo "$response"
+        if ! echo "$response" | jq -e '.ok == true' >/dev/null; then
+          echo "::error::The server did not confirm successful migrations and cache refresh."
+          exit 1
+        fi

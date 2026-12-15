@@ -20,7 +20,9 @@ class Order extends Model
         'guest_email',
         'guest_telegram',
         'amount',
+        'commission_percent',
         'payment_method',
+        'payment_currency',
         'payment_network',
         'payment_address',
         'payment_amount_usdt',
@@ -36,14 +38,20 @@ class Order extends Model
         'blockchain_verification_message',
         'blockchain_checked_at',
         'blockchain_check_attempts',
+        'dispute_reason',
+        'disputed_at',
+        'dispute_resolved_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'payment_amount_usdt' => 'decimal:2',
+        'commission_percent' => 'decimal:2',
         'payment_submitted_at' => 'datetime',
         'paid_at' => 'datetime',
         'blockchain_checked_at' => 'datetime',
+        'disputed_at' => 'datetime',
+        'dispute_resolved_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -87,6 +95,11 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function paymentAttempts()
+    {
+        return $this->hasMany(PaymentAttempt::class);
     }
 
     public function lineItems()

@@ -34,6 +34,14 @@ class AccountNavigation
                 'turbo' => true,
             ],
             [
+                'label' => 'Messages',
+                'route' => route('account.messages.index'),
+                'active' => request()->routeIs('account.messages.*'),
+                'turbo' => true,
+                'badge' => \App\Models\Message::whereHas('conversation', fn ($query) => $query->where('buyer_id', $user->id)->orWhere('seller_id', $user->id))
+                    ->where('sender_id', '!=', $user->id)->where('is_read', false)->count(),
+            ],
+            [
                 'label' => __('site.account.wishlist'),
                 'route' => route('account.wishlist'),
                 'active' => request()->routeIs('account.wishlist'),

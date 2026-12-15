@@ -29,6 +29,8 @@ class SettingController extends Controller
             'telegram_chat_id' => Setting::get('telegram_chat_id', ''),
             'footer_text' => Setting::get('footer_text', 'Your trusted partner for verified digital identities.'),
             'usdt_payments_enabled' => Setting::get('usdt_payments_enabled', '1'),
+            'paystack_payments_enabled' => Setting::get('paystack_payments_enabled', '1'),
+            'marketplace_commission_percent' => Setting::get('marketplace_commission_percent', '0'),
         ];
 
         foreach (UsdtNetworks::all() as $network) {
@@ -87,6 +89,8 @@ class SettingController extends Controller
             'telegram_chat_id' => 'nullable|string|max:255',
             'footer_text' => 'nullable|string|max:500',
             'usdt_payments_enabled' => 'nullable|boolean',
+            'paystack_payments_enabled' => 'nullable|boolean',
+            'marketplace_commission_percent' => 'required|numeric|min:0|max:50',
             'blockchain_auto_verify_enabled' => 'nullable|boolean',
         ];
 
@@ -103,6 +107,8 @@ class SettingController extends Controller
         unset($validated['site_logo'], $validated['site_favicon'], $validated['seo_og_image'], $validated['remove_site_logo'], $validated['remove_site_favicon'], $validated['remove_seo_og_image']);
 
         $validated['usdt_payments_enabled'] = $request->boolean('usdt_payments_enabled') ? '1' : '0';
+        $validated['paystack_payments_enabled'] = $request->boolean('paystack_payments_enabled') ? '1' : '0';
+        $validated['marketplace_commission_percent'] = number_format((float) $request->input('marketplace_commission_percent'), 2, '.', '');
         $validated['blockchain_auto_verify_enabled'] = $request->boolean('blockchain_auto_verify_enabled') ? '1' : '0';
         $channels = ContactChannels::normalize($request->input('contact_channels', []));
         $validated['contact_channels'] = json_encode($channels, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

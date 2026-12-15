@@ -24,8 +24,22 @@ jobs:
           echo "::error::DEPLOY_HOOK_URL or DEPLOY_TOKEN not set. Please configure these secrets."
           exit 1
         fi
-        echo "Running migrations on $DEPLOY_HOOK_URL..."
-        curl --fail-with-body -X POST "$DEPLOY_HOOK_URL" \
+        HOOK_URL="${DEPLOY_HOOK_URL%/}"
+        case "$HOOK_URL" in
+          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run) ;;
+          *)
+            echo "::error::DEPLOY_HOOK_URL must target https://zhengkyc.com/_deploy/run or https://www.zhengkyc.com/_deploy/run."
+            exit 1
+            ;;
+        esac
+        echo "Running migrations on Zheng Marketplace..."
+        response=$(curl --silent --show-error --fail-with-body --max-time 180 \
+          --request POST "$DEPLOY_HOOK_URL" \
           -H "Authorization: Bearer $DEPLOY_TOKEN" \
           -H "Accept: application/json" \
-          --retry 3 --retry-delay 10
+          --retry 3 --retry-delay 10)
+        echo "$response"
+        if ! echo "$response" | jq -e '.ok == true' >/dev/null; then
+          echo "::error::The server did not confirm successful migrations and cache refresh."
+          exit 1
+        fi

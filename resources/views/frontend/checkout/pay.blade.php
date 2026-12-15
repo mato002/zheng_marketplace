@@ -56,6 +56,10 @@
 
         @endif
 
+        @if(session('error'))
+            <div class="mb-5 bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-xl text-sm">{{ session('error') }}</div>
+        @endif
+
 
 
         <div class="bg-white rounded-2xl border border-border shadow-sm p-5 sm:p-8 mb-5">
@@ -86,6 +90,7 @@
 
                 </div>
 
+                @if($order->payment_method === 'usdt')
                 <div class="flex justify-between items-end mt-4 pt-4 border-t border-border">
 
                     <div>
@@ -105,6 +110,12 @@
                     </div>
 
                 </div>
+                @else
+                    <div class="flex justify-between items-end mt-4 pt-4 border-t border-border">
+                        <div><p class="text-xs text-secondary-text">Payment method</p><p class="font-medium text-dark">Paystack · {{ $order->payment_currency }}</p></div>
+                        <div class="text-right"><p class="text-xs text-secondary-text mb-1">Amount due</p><p class="text-2xl font-heading font-bold text-primary">{{ $order->payment_currency }} {{ number_format((float) $order->amount, 2) }}</p></div>
+                    </div>
+                @endif
 
             </div>
 
@@ -133,6 +144,19 @@
                         </div>
                     @endif
 
+                    @foreach($items as $item)
+                        @if(($item->fulfillment_status ?? null) === 'delivered')
+                            <div class="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                                <p class="font-semibold text-dark">Seller delivery: {{ $item->title }}</p>
+                                @if($item->delivery_message)<p class="mt-2 whitespace-pre-wrap text-sm text-secondary-text">{{ $item->delivery_message }}</p>@endif
+                                @if($item->delivery_file_path)<a href="{{ route('checkout.delivery.download', [$order->order_number, $item->id]) }}?token={{ urlencode($accessToken ?? '') }}" class="mt-2 inline-flex text-sm text-primary hover:underline">Download {{ $item->delivery_file_name ?: 'delivery file' }}</a>@endif
+                                <form method="POST" action="{{ route('checkout.delivery.accept', [$order->order_number, $item->id]) }}" class="mt-3">@csrf @if(!empty($accessToken))<input type="hidden" name="token" value="{{ $accessToken }}">@endif<button class="rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white">Accept delivery</button></form>
+                            </div>
+                        @elseif(($item->fulfillment_status ?? null) === 'accepted')
+                            <p class="mt-3 text-xs font-semibold text-success">Delivery accepted: {{ $item->title }}</p>
+                        @endif
+                    @endforeach
+
                     <div class="flex flex-col sm:flex-row gap-2 justify-center">
 
                         @auth
@@ -149,8 +173,35 @@
 
                     </div>
 
+                    @if($order->status === 'disputed')
+                        <div class="mt-4 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm"><p class="font-semibold text-danger">Dispute under review</p><p class="mt-1 whitespace-pre-wrap text-secondary-text">{{ $order->dispute_reason }}</p></div>
+                    @elseif($order->isPaymentConfirmed() && !in_array($order->status, ['completed', 'cancelled'], true))
+                        <form method="POST" action="{{ route('checkout.dispute', $order->order_number) }}" class="mt-5 space-y-2">
+                            @csrf @if(!empty($accessToken))<input type="hidden" name="token" value="{{ $accessToken }}">@endif
+                            <label class="block text-sm font-medium text-dark">Report an issue<textarea name="dispute_reason" minlength="10" maxlength="3000" required class="form-textarea mt-1 w-full" placeholder="Explain what went wrong"></textarea></label>
+                            <button class="rounded-lg border border-danger/30 px-4 py-2 text-sm font-semibold text-danger">Open dispute</button>
+                        </form>
+                    @endif
+
                 </div>
 
+            @elseif($order->payment_method === 'paystack')
+                <div class="rounded-xl border border-primary/20 bg-primary/5 p-5 text-center">
+                    <p class="font-semibold text-dark">Complete payment with Paystack</p>
+                    <p class="mt-2 text-sm text-secondary-text">The payment is confirmed securely by Paystack before your order is released.</p>
+                    @if($latestPaymentAttempt?->status === 'pending')
+                        <p class="mt-3 text-xs text-secondary-text">Latest reference: <span class="font-mono">{{ $latestPaymentAttempt->reference }}</span></p>
+                    @endif
+                    @if($paystackEnabled)
+                        <form action="{{ route('paystack.start', $order) }}" method="POST" class="mt-5">
+                            @csrf
+                            @if(! empty($accessToken))<input type="hidden" name="token" value="{{ $accessToken }}">@endif
+                            <button class="btn-primary w-full justify-center py-3.5">{{ $latestPaymentAttempt ? 'Continue / retry Paystack checkout' : 'Pay securely with Paystack' }}</button>
+                        </form>
+                    @else
+                        <p class="mt-4 text-sm text-danger">Paystack is temporarily unavailable. Contact support before paying by another method.</p>
+                    @endif
+                </div>
             @else
 
                 <div class="mb-5">

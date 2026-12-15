@@ -14,12 +14,20 @@ class OrderItem extends Model
         'unit_price',
         'quantity',
         'line_total',
+        'fulfillment_status',
+        'delivery_message',
+        'delivery_file_path',
+        'delivery_file_name',
+        'delivered_at',
+        'accepted_at',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'line_total' => 'decimal:2',
         'quantity' => 'integer',
+        'delivered_at' => 'datetime',
+        'accepted_at' => 'datetime',
     ];
 
     public function getSubtotalAttribute()

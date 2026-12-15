@@ -7,6 +7,12 @@
 
 @section('account_content')
 <div class="space-y-6">
+    @if(!auth()->user()->isSeller())
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <div><h2 class="font-semibold text-dark">Want to sell on Zheng Marketplace?</h2><p class="mt-1 text-sm text-secondary-text">Apply to create listings and manage your sales.</p></div>
+            <a href="{{ route('seller.application.create') }}" class="btn-primary">{{ auth()->user()->sellerApplication?->status === 'approved' ? 'Open seller dashboard' : 'Apply to sell' }}</a>
+        </div>
+    @endif
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white rounded-xl border border-border p-4 sm:p-5">
             <p class="text-xs text-secondary-text uppercase tracking-wider">{{ __('site.account.total_orders') }}</p>

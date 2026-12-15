@@ -46,7 +46,13 @@ class OrderController extends Controller
             return redirect()->route('admin.orders.show', $order)->with('success', 'Payment rejected. Buyer can resubmit a TX hash.');
         }
 
-        $order->update(['status' => $validated['status']]);
+        $previousStatus = $order->status;
+        $order->update([
+            'status' => $validated['status'],
+            'dispute_resolved_at' => $previousStatus === 'disputed' && $validated['status'] !== 'disputed'
+                ? now()
+                : $order->dispute_resolved_at,
+        ]);
 
         if ($validated['status'] === 'paid' && $order->payment_status !== 'confirmed') {
             $order->confirmPayment($request->user(), $validated['payment_note'] ?? null);

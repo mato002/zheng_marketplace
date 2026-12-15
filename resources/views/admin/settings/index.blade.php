@@ -34,6 +34,9 @@
                         class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition">
                     USDT Wallets
                 </button>
+                <button type="button" @click="workspace = 'payments'"
+                        :class="workspace === 'payments' ? 'border-primary text-primary' : 'border-transparent text-secondary-text hover:text-primary-text hover:border-gray-300'"
+                        class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition">Payments</button>
                 <button type="button" @click="workspace = 'blockchain'"
                         :class="workspace === 'blockchain' ? 'border-primary text-primary' : 'border-transparent text-secondary-text hover:text-primary-text hover:border-gray-300'"
                         class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition">
@@ -335,6 +338,13 @@
                 </div>
 
                 {{-- USDT Wallets --}}
+                <div x-show="workspace === 'payments'" x-cloak class="space-y-6">
+                    <div><h3 class="text-lg font-heading font-bold text-dark mb-1">Checkout and commission</h3>
+                    <p class="text-sm text-secondary-text">Paystack keys are kept in the hosting environment. Use the Paystack test secret key during testing; checkout only activates when a secret key is configured.</p></div>
+                    <label class="inline-flex items-center cursor-pointer"><input type="checkbox" name="paystack_payments_enabled" value="1" class="rounded border-border text-primary shadow-sm focus:ring-primary w-5 h-5" {{ old('paystack_payments_enabled', $settings['paystack_payments_enabled']) == '1' ? 'checked' : '' }}><span class="ml-2 text-sm font-medium text-primary-text">Enable Paystack checkout (USD)</span></label>
+                    <label class="block max-w-sm"><span class="mb-2 block text-sm font-medium text-primary-text">Marketplace commission (%)</span><input type="number" name="marketplace_commission_percent" min="0" max="50" step="0.01" required value="{{ old('marketplace_commission_percent', $settings['marketplace_commission_percent']) }}" class="w-full rounded-lg border-border focus:ring-primary focus:border-primary shadow-sm bg-gray-50 text-sm"><span class="mt-1 block text-xs text-secondary-text">Applied to new orders; current default is 0%.</span></label>
+                </div>
+
                 <div x-show="workspace === 'usdt'" x-cloak>
                     <h3 class="text-lg font-heading font-bold text-dark mb-1">USDT Payment Wallets</h3>
                     <p class="text-sm text-secondary-text mb-6">Paste your receiving address for each network you accept. Only networks with an address appear at checkout.</p>

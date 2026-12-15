@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+use Throwable;
 
 class DeployHookController extends Controller
 {
@@ -13,50 +16,60 @@ class DeployHookController extends Controller
         $expected = (string) config('app.deploy_token');
 
         if ($expected === '') {
-            return response()->json(['error' => 'DEPLOY_TOKEN not configured in .env'], 404);
+            return response()->json(['ok' => false, 'error' => 'DEPLOY_TOKEN is not configured.'], 404);
         }
 
         $token = $request->bearerToken() ?? $request->header('X-Deploy-Token', '');
 
         if (! hash_equals($expected, (string) $token)) {
-            return response()->json(['error' => 'Invalid token'], 403);
+            return response()->json(['ok' => false, 'error' => 'Invalid deployment token.'], 403);
         }
 
+        $commands = [
+            'config:clear' => [],
+            'migrate' => ['--force' => true, '--no-interaction' => true],
+            'config:cache' => [],
+            'route:cache' => [],
+            'view:cache' => [],
+        ];
+        $results = [];
+        $currentCommand = null;
+
         try {
-            Artisan::call('config:clear');
+            foreach ($commands as $command => $arguments) {
+                $currentCommand = $command;
+                $exitCode = Artisan::call($command, $arguments);
+                $output = trim(Artisan::output());
 
-            // Apply pending schema changes without deleting production data.
-            Artisan::call('migrate', ['--force' => true, '--no-interaction' => true]);
-            $migrateOutput = trim(Artisan::output());
+                if ($exitCode !== 0) {
+                    Log::error('Post-deploy artisan command failed.', [
+                        'command' => $command,
+                        'exit_code' => $exitCode,
+                        'output' => $output,
+                    ]);
 
-            // Seed the base catalog needed by the public marketplace.
-            Artisan::call('db:seed', [
-                '--class' => 'Database\\Seeders\\CountrySeeder',
-                '--force' => true,
-            ]);
-            $countrySeedOutput = trim(Artisan::output());
+                    throw new RuntimeException("{$command} exited with code {$exitCode}. {$output}");
+                }
 
-            Artisan::call('db:seed', [
-                '--class' => 'Database\\Seeders\\CategorySeeder',
-                '--force' => true,
-            ]);
-            $categorySeedOutput = trim(Artisan::output());
-
-            Artisan::call('config:cache');
-            Artisan::call('route:cache');
-            Artisan::call('view:cache');
+                $results[$command] = $output ?: 'Completed.';
+            }
 
             return response()->json([
                 'ok' => true,
-                'message' => 'Post-deploy tasks completed.',
-                'migrate' => $migrateOutput,
-                'country_seed' => $countrySeedOutput,
-                'category_seed' => $categorySeedOutput,
+                'message' => 'Migrations and application caches completed.',
+                'commands' => $results,
             ]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $exception) {
+            Log::error('Post-deploy hook failed.', [
+                'command' => $currentCommand,
+                'exception' => $exception,
+            ]);
+
             return response()->json([
-                'error' => 'Deployment setup failed',
-                'message' => $e->getMessage(),
+                'ok' => false,
+                'error' => 'Deployment setup failed.',
+                'command' => $currentCommand,
+                'message' => $exception->getMessage(),
             ], 500);
         }
     }

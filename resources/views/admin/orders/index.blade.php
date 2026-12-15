@@ -47,10 +47,12 @@
                                 ${{ number_format($order->amount, 2) }}
                                 @if($order->payment_method === 'usdt')
                                     <div class="text-xs font-normal text-secondary-text">USDT</div>
+                                @else
+                                    <div class="text-xs font-normal text-secondary-text">{{ strtoupper($order->payment_currency ?? 'USD') }} · Paystack</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 uppercase text-xs font-medium">
-                                {{ $order->payment_network ?? '—' }}
+                                {{ $order->payment_method === 'usdt' ? ($order->payment_network ?? '—') : 'Paystack' }}
                             </td>
                             <td class="px-6 py-4">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border

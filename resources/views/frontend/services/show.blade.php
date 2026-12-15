@@ -119,6 +119,15 @@
                         </div>
                     @endif
                     <div class="space-y-2">
+                        @if($service->seller_id)
+                            @auth
+                                @if((int) $service->seller_id !== (int) auth()->id())
+                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5">Message seller</button></form>
+                                @endif
+                            @else
+                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-2.5 text-center text-sm font-semibold text-primary hover:bg-primary/5">Sign in to message seller</a>
+                            @endauth
+                        @endif
                         @if($service->price_type === 'fixed' && $service->price > 0 && \App\Support\UsdtNetworks::paymentsEnabled())
                             <x-purchase-actions :service="$service" class="!flex-col" />
                         @endif
@@ -420,6 +429,15 @@
                     </div>
 
                     <div class="space-y-3">
+                        @if($service->seller_id)
+                            @auth
+                                @if((int) $service->seller_id !== (int) auth()->id())
+                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/5">Message seller</button></form>
+                                @endif
+                            @else
+                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-3 text-center text-sm font-semibold text-primary hover:bg-primary/5">Sign in to message seller</a>
+                            @endauth
+                        @endif
                         @if($service->price_type === 'fixed' && $service->price > 0 && \App\Support\UsdtNetworks::paymentsEnabled())
                             <x-purchase-actions :service="$service" />
                         @endif

@@ -23,6 +23,8 @@ Copy `.env.example` values you need, then set at least:
 
 Also upload/sync the entire `lang/` directory (missing locales show raw keys like `site.nav.home`).
 
+In cPanel, set the `zhengkyc.com` document root to the app's `zhengkyc.com/public/` directory. Keep the Laravel app root (with `app/`, `vendor/`, and `.env`) one directory above that public document root. The workflow syncs these locations separately.
+
 ### cPanel email (certificate mismatch)
 
 If login fails with `Peer certificate CN=*.web-hosting.com did not match expected CN=mail.yourdomain.com`, edit production `.env`:
@@ -70,9 +72,9 @@ bash scripts/post-deploy.sh
 The workflow in `.github/workflows/deploy.yml`:
 
 1. Installs production Composer dependencies and builds frontend assets
-2. FTP syncs the Laravel app, including `vendor/`
-3. FTP syncs Laravel `public/` files to the web root, excluding `storage/` and `hot`
-4. **HTTPS hook:** calls `POST /_deploy/run` → applies pending migrations and refreshes caches
+2. FTP syncs Laravel application files, including `vendor/`, to `zhengkyc.com/`
+3. FTP syncs only `public/` files to `zhengkyc.com/public/`; private app files and runtime storage are excluded from that sync
+4. **HTTPS hook:** calls `POST /_deploy/run`, checks each Artisan exit code, applies pending migrations, then refreshes caches. A failed command makes the GitHub job fail.
 
 This works on **FTP-only cPanel** — no SSH or Terminal required.
 
@@ -115,7 +117,7 @@ Put the **hostname in a Variable** (not a secret) so GitHub can show it in logs 
 | Variable | Value |
 |----------|--------|
 | `FTP_SERVER` | Hostname only, e.g. `ftp.zhengkyc.com` or `server172.web-hosting.com` |
-| `FTP_SERVER_DIR` | Remote app/web root path, relative to the FTP login directory. Defaults to `../../deriv.updrivehub.com/deriv/public_html`. |
+| `FTP_APP_DIR` | Remote Laravel app directory, relative to the FTP login. Defaults to `../../zhengkyc.com/`. It must end in `zhengkyc.com`; the workflow puts public files in its `public/` child. The old `FTP_SERVER_DIR` variable is ignored. |
 | `FTP_PROTOCOL` | Optional: `ftps` (default) or `ftp` if the host only supports plain FTP |
 | `FTP_PORT` | Optional: `21` (default), or the port shown by cPanel |
 | `FTP_SECURITY` | Optional: `loose` (default); use `strict` if the server certificate validates correctly |
@@ -160,13 +162,13 @@ GitHub secrets:
 | `DEPLOY_HOOK_URL` | `https://zhengkyc.com/_deploy/run` |
 | `DEPLOY_TOKEN` | Same string as production `.env` |
 
-Both secrets are required by the workflow, which checks them before uploading. The hook uses `migrate --force`, preserving production rows while applying pending migrations.
+Both secrets are required by the workflow. The hook checks command exit codes and returns a failure if migration or cache refresh fails. It only runs migrations and caches; it does not seed catalog data on each deploy.
 
 **Security:** Wrong token → 403. No token in `.env` → 404.
 
 ### Run migrations separately
 
-After the matching application code has been uploaded, open GitHub → **Actions** → **Migrate Production Database** → **Run workflow**. This manual workflow calls the same authenticated hook without running an FTP upload. It applies pending migrations and refreshes Laravel caches. It also safely ensures the base country and category catalog exists.
+After the matching application code has been uploaded, open GitHub → **Actions** → **Migrate Production Database** → **Run workflow**. This manual workflow calls the same authenticated hook without running an FTP upload. It applies pending migrations and refreshes Laravel caches. Run `php artisan db:seed --force` separately only when you intentionally need the initial country and category catalog.
 
 The deploy and migration workflows share a concurrency lock so they do not run against production at the same time.
 
