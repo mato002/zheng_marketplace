@@ -35,7 +35,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 
 Route::post('/_deploy/run', [DeployHookController::class, 'run'])
-    ->middleware('throttle:6,1')
+    // The deploy hook must be able to create the session and cache tables on
+    // a fresh production database, so it cannot depend on either store.
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \App\Http\Middleware\SetLocale::class,
+    ])
     ->name('deploy.run');
 
 Route::get('/paystack/callback', [\App\Http\Controllers\Frontend\PaystackController::class, 'callback'])->name('paystack.callback');
