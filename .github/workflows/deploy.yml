@@ -180,13 +180,41 @@ jobs:
         DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       run: |
-        response=$(curl --silent --show-error --fail-with-body --max-time 180 \
+        response_file="$RUNNER_TEMP/deploy-hook-response.json"
+        set +e
+        http_status=$(curl --silent --show-error --max-time 180 \
+          --output "$response_file" \
+          --write-out '%{http_code}' \
           --request POST "$DEPLOY_HOOK_URL" \
           -H "Authorization: Bearer $DEPLOY_TOKEN" \
-          -H "Accept: application/json" \
-          --retry 3 --retry-delay 10)
-        echo "$response"
-        if ! echo "$response" | jq -e '.ok == true' >/dev/null; then
-          echo "::error::The server did not confirm successful migrations and cache refresh."
+          -H "Accept: application/json")
+        curl_status=$?
+        set -e
+
+        if [ "$curl_status" -ne 0 ]; then
+          echo "::error::Deploy hook request failed (curl exit $curl_status, HTTP ${http_status:-unknown})."
+          if [ -s "$response_file" ]; then cat "$response_file"; fi
           exit 1
         fi
+
+        if [ "$http_status" -lt 200 ] || [ "$http_status" -ge 300 ]; then
+          echo "::error::Deploy hook returned HTTP $http_status. Server response:"
+          if [ -s "$response_file" ]; then
+            if jq -e 'type == "object"' "$response_file" >/dev/null 2>&1; then
+              jq -r 'if type == "object" then [.error, .command, .message] | map(select(. != null and . != "")) | join("\n") else . end' "$response_file"
+            else
+              head -c 4000 "$response_file"
+            fi
+          else
+            echo "(empty response body)"
+          fi
+          exit 1
+        fi
+
+        if ! jq -e '.ok == true' "$response_file" >/dev/null; then
+          echo "::error::The server returned HTTP $http_status without confirming successful migrations and cache refresh."
+          cat "$response_file"
+          exit 1
+        fi
+
+        cat "$response_file"
