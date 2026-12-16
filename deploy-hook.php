@@ -8,14 +8,6 @@ use Illuminate\Support\Facades\Artisan;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 
-$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-if (basename((string) $requestPath) !== 'deploy-hook.php'
-    && ! ($requestPath === '/_deploy/run' && ($_GET['__deploy'] ?? '') === '1')) {
-    http_response_code(404);
-    echo json_encode(['ok' => false, 'error' => 'Not found.']);
-    exit;
-}
-
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
@@ -23,10 +15,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     exit;
 }
 
-try {
-    require dirname(__DIR__).'/vendor/autoload.php';
+$currentCommand = null;
 
-    $app = require dirname(__DIR__).'/bootstrap/app.php';
+try {
+    require __DIR__.'/vendor/autoload.php';
+
+    $app = require __DIR__.'/bootstrap/app.php';
     $app->make(Kernel::class)->bootstrap();
 
     $expected = (string) config('app.deploy_token');
@@ -64,7 +58,6 @@ try {
         'view:cache' => [],
     ];
     $results = [];
-    $currentCommand = null;
 
     foreach ($commands as $command => $arguments) {
         $currentCommand = $command;
@@ -84,18 +77,22 @@ try {
         'commands' => $results,
     ], JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
-    if (class_exists(\Illuminate\Support\Facades\Log::class)) {
-        \Illuminate\Support\Facades\Log::error('Post-deploy hook failed.', [
-            'command' => $currentCommand ?? null,
-            'exception' => $exception,
-        ]);
+    try {
+        if (class_exists(\Illuminate\Support\Facades\Log::class)) {
+            \Illuminate\Support\Facades\Log::error('Post-deploy hook failed.', [
+                'command' => $currentCommand,
+                'exception' => $exception,
+            ]);
+        }
+    } catch (Throwable) {
+        // Keep the HTTP diagnostic available even if logging cannot initialize.
     }
 
     http_response_code(500);
     echo json_encode([
         'ok' => false,
         'error' => 'Deployment setup failed.',
-        'command' => $currentCommand ?? null,
+        'command' => $currentCommand,
         'message' => $exception->getMessage(),
     ], JSON_UNESCAPED_SLASHES);
 }
