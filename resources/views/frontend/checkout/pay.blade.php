@@ -10,7 +10,21 @@
 
 @section('content')
 
-<div class="bg-secondary-bg py-8 sm:py-12 border-b border-border" x-data="{ copied: false }">
+<div class="bg-secondary-bg py-8 sm:py-12 border-b border-border" x-data="{
+    copied: false,
+    async copyAddress() {
+        const field = document.getElementById('wallet-address');
+        try {
+            await navigator.clipboard.writeText(field.value);
+        } catch (error) {
+            field.focus();
+            field.select();
+            document.execCommand('copy');
+        }
+        this.copied = true;
+        setTimeout(() => this.copied = false, 2200);
+    }
+}">
 
     <div class="max-w-2xl mx-auto px-4 sm:px-6">
 
@@ -47,6 +61,18 @@
             </span>
 
         </div>
+
+        @php
+            $paymentStep = $order->isPaymentConfirmed() ? 3 : ($order->payment_status === 'submitted' ? 3 : 2);
+        @endphp
+        <ol class="mb-6 grid grid-cols-3 gap-2" aria-label="{{ __('site.pay.progress_label') }}">
+            @foreach([__('site.pay.step_order'), __('site.pay.step_pay'), __('site.pay.step_verify')] as $stepLabel)
+                <li class="flex items-center gap-2 rounded-xl border {{ $loop->iteration < $paymentStep || $order->isPaymentConfirmed() ? 'border-success/20 bg-success/5 text-success' : ($loop->iteration === $paymentStep ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-white text-secondary-text') }} px-3 py-3 text-xs sm:text-sm">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {{ $loop->iteration < $paymentStep || $order->isPaymentConfirmed() ? 'bg-success text-white' : ($loop->iteration === $paymentStep ? 'bg-primary text-white' : 'bg-secondary-bg') }} text-xs font-bold" aria-hidden="true">{{ $loop->iteration < $paymentStep || $order->isPaymentConfirmed() ? '✓' : $loop->iteration }}</span>
+                    <span class="font-medium leading-tight">{{ $stepLabel }}</span>
+                </li>
+            @endforeach
+        </ol>
 
 
 
@@ -120,6 +146,25 @@
             </div>
 
 
+
+            @if($order->payment_method === 'usdt' && ! $order->isPaymentConfirmed())
+                @php
+                    $timelineStep = $order->payment_status === 'submitted' ? 2 : 1;
+                    $timelineLabels = [__('site.pay.step_waiting'), __('site.pay.step_submitted'), __('site.pay.step_confirmed')];
+                @endphp
+                <section class="mb-6 rounded-xl border border-border bg-secondary-bg/60 p-4 sm:p-5" aria-label="{{ __('site.pay.payment_timeline') }}">
+                    <h2 class="mb-4 text-sm font-semibold text-dark">{{ __('site.pay.payment_timeline') }}</h2>
+                    <ol class="grid gap-3 sm:grid-cols-3">
+                        @foreach($timelineLabels as $timelineLabel)
+                            <li class="flex items-start gap-2 text-xs sm:flex-col sm:gap-2">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {{ $loop->iteration <= $timelineStep ? 'bg-primary text-white' : 'border border-border bg-white text-secondary-text' }} font-bold" aria-hidden="true">{{ $loop->iteration < $timelineStep ? '✓' : $loop->iteration }}</span>
+                                <span class="font-medium {{ $loop->iteration <= $timelineStep ? 'text-primary-text' : 'text-secondary-text' }}">{{ $timelineLabel }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                    <p class="mt-3 text-xs leading-relaxed text-secondary-text">{{ $order->payment_status === 'submitted' ? __('site.pay.submitted_desc') : __('site.pay.waiting_desc') }}</p>
+                </section>
+            @endif
 
             @if($order->isPaymentConfirmed())
                 @php $downloads = $order->downloadableItems(); @endphp
@@ -216,14 +261,31 @@
 
                             class="px-4 rounded-lg bg-dark text-white text-sm font-medium hover:bg-dark-surface transition"
 
-                            @click="navigator.clipboard.writeText(document.getElementById('wallet-address').value); copied = true; setTimeout(() => copied = false, 2000)">
+                            @click="copyAddress()" aria-live="polite">
 
                             <span x-text="copied ? @js(__('site.pay.copied')) : @js(__('site.pay.copy'))"></span>
 
                         </button>
 
                     </div>
+                    <p class="mt-2 min-h-4 text-xs text-success" role="status" aria-live="polite" x-show="copied" x-cloak>{{ __('site.pay.copied') }}</p>
 
+                </div>
+
+                <div class="mb-6 flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4 text-center">
+                    <p class="text-sm font-semibold text-dark">{{ __('site.pay.qr_label') }}</p>
+                    <img
+                        src="https://api.qrserver.com/v1/create-qr-code/?size=192x192&amp;margin=4&amp;data={{ urlencode($order->payment_address) }}"
+                        alt="{{ __('site.pay.qr_alt') }}"
+                        width="192"
+                        height="192"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                        onerror="this.hidden = true; this.nextElementSibling.hidden = false"
+                        class="h-48 w-48 rounded-lg border border-border bg-white p-2"
+                    >
+                    <p hidden class="max-w-sm text-xs text-secondary-text">{{ __('site.pay.qr_unavailable') }}</p>
+                    <p class="max-w-sm text-xs text-secondary-text">{{ __('site.pay.qr_hint', ['network' => $network['label'] ?? $order->payment_network]) }}</p>
                 </div>
 
 

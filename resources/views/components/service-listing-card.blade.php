@@ -18,7 +18,8 @@
             @click="toggleWishlist({{ $service->id }})"
             class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-dark-surface/90 backdrop-blur-sm flex items-center justify-center shadow-md hover:scale-110 transition duration-200"
             :class="isWishlisted ? 'text-danger' : 'text-gray-400 hover:text-danger'"
-            title="{{ $isWishlisted ? 'Remove from wishlist' : 'Add to wishlist' }}"
+            title="{{ $isWishlisted ? __('site.purchase.remove_wishlist') : __('site.purchase.add_wishlist') }}"
+            aria-label="{{ $isWishlisted ? __('site.purchase.remove_wishlist') : __('site.purchase.add_wishlist') }}"
         >
             <svg class="w-5 h-5" :class="isWishlisted ? 'fill-current' : 'fill-none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
@@ -34,13 +35,13 @@
                 </div>
             @endif
             @if($service->is_featured)
-                <div class="absolute top-3 right-3 bg-warning text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wide shadow-sm">
-                    Featured
+                <div class="absolute bottom-3 right-3 bg-warning text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wide shadow-sm">
+                    {{ __('site.services.featured') }}
                 </div>
             @endif
             @if($service->isPayToDownload())
                 <div class="absolute bottom-3 left-3 bg-dark/80 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wide">
-                    Digital
+                    {{ __('site.services.digital') }}
                 </div>
             @endif
         </x-service-card-media>
@@ -55,7 +56,7 @@
                 </span>
                 <span class="text-gray-300">•</span>
             @endif
-            <span class="truncate">{{ $service->category->name ?? 'General' }}</span>
+            <span class="truncate">{{ $service->category->name ?? __('site.common.general') }}</span>
         </div>
 
         {{-- Rating Stars --}}
@@ -84,7 +85,7 @@
                         @csrf
                         <button type="submit" class="w-full flex items-center justify-center gap-1.5 bg-primary text-white py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-medium hover:bg-primary-hover transition shadow-brand">
                             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                            <span class="truncate">Add to Cart</span>
+                            <span class="truncate">{{ __('site.purchase.add_to_cart') }}</span>
                         </button>
                     </form>
                     <x-service-quick-view :service="$service" />
@@ -92,7 +93,7 @@
             @else
                 <div class="flex gap-2">
                     <a href="{{ route('services.show', $service->slug) }}" class="flex-1 flex items-center justify-center py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-border text-xs sm:text-sm font-medium text-primary hover:border-primary/40 hover:bg-primary/5 transition">
-                        View Details &rarr;
+                        {{ __('site.services.view_details') }} &rarr;
                     </a>
                     <x-service-quick-view :service="$service" />
                 </div>

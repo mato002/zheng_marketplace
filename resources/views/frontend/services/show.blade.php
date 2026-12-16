@@ -96,6 +96,27 @@
                     </span>
                 </div>
 
+                @if($service->seller)
+                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 shadow-sm">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <x-user-avatar :user="$service->seller" size="md" />
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-secondary-text">{{ __('site.services.sold_by') }}</p>
+                                <p class="truncate text-sm font-semibold text-dark">{{ $service->seller->name }}</p>
+                            </div>
+                        </div>
+                        @if($totalReviews > 0)
+                            <div class="flex items-center gap-2" aria-label="{{ number_format($averageRating, 1) }} {{ __('site.services.rating') }} · {{ trans_choice('site.services.review_count', $totalReviews, ['count' => $totalReviews]) }}">
+                                <x-rating-stars :rating="$averageRating" size="sm" />
+                                <span class="text-xs font-semibold text-dark">{{ number_format($averageRating, 1) }}</span>
+                                <span class="text-xs text-secondary-text">({{ $totalReviews }})</span>
+                            </div>
+                        @else
+                            <span class="text-xs text-secondary-text">{{ __('site.services.new_listing') }}</span>
+                        @endif
+                    </div>
+                @endif
+
                 <!-- Mobile Price + CTA Card (shown above content on small screens) -->
                 <div class="lg:hidden bg-white rounded-xl border border-border p-4 shadow-sm mb-5">
                     <div class="flex items-center justify-between mb-3">
@@ -122,10 +143,10 @@
                         @if($service->seller_id)
                             @auth
                                 @if((int) $service->seller_id !== (int) auth()->id())
-                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5">Message seller</button></form>
+                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5">{{ __('site.services.message_seller') }}</button></form>
                                 @endif
                             @else
-                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-2.5 text-center text-sm font-semibold text-primary hover:bg-primary/5">Sign in to message seller</a>
+                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-2.5 text-center text-sm font-semibold text-primary hover:bg-primary/5">{{ __('site.services.sign_in_message_seller') }}</a>
                             @endauth
                         @endif
                         @if($service->price_type === 'fixed' && $service->price > 0 && \App\Support\UsdtNetworks::paymentsEnabled())
@@ -432,10 +453,10 @@
                         @if($service->seller_id)
                             @auth
                                 @if((int) $service->seller_id !== (int) auth()->id())
-                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/5">Message seller</button></form>
+                                    <form method="POST" action="{{ route('services.messages.start', $service) }}">@csrf<button class="w-full rounded-lg border border-primary px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/5">{{ __('site.services.message_seller') }}</button></form>
                                 @endif
                             @else
-                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-3 text-center text-sm font-semibold text-primary hover:bg-primary/5">Sign in to message seller</a>
+                                <a href="{{ route('login') }}" class="block w-full rounded-lg border border-primary px-4 py-3 text-center text-sm font-semibold text-primary hover:bg-primary/5">{{ __('site.services.sign_in_message_seller') }}</a>
                             @endauth
                         @endif
                         @if($service->price_type === 'fixed' && $service->price > 0 && \App\Support\UsdtNetworks::paymentsEnabled())

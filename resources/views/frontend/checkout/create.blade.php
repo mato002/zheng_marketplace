@@ -11,6 +11,15 @@
         <h1 class="text-2xl sm:text-3xl font-heading font-bold text-dark mb-2">{{ __('site.checkout.title') }}</h1>
         <p class="text-secondary-text text-sm sm:text-base mb-8">{{ __('site.checkout.subtitle') }}</p>
 
+        <ol class="mb-6 grid grid-cols-3 gap-2" aria-label="{{ __('site.checkout.progress_label') }}">
+            @foreach([__('site.checkout.step_review'), __('site.checkout.step_details'), __('site.checkout.step_payment')] as $stepLabel)
+                <li class="flex items-center gap-2 rounded-xl border {{ $loop->iteration === 2 ? 'border-primary bg-primary/5 text-primary' : ($loop->iteration < 2 ? 'border-success/20 bg-success/5 text-success' : 'border-border bg-white text-secondary-text') }} px-3 py-3 text-xs sm:text-sm">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {{ $loop->iteration < 2 ? 'bg-success text-white' : ($loop->iteration === 2 ? 'bg-primary text-white' : 'bg-secondary-bg') }} text-xs font-bold" aria-hidden="true">{{ $loop->iteration < 2 ? '✓' : $loop->iteration }}</span>
+                    <span class="font-medium leading-tight">{{ $stepLabel }}</span>
+                </li>
+            @endforeach
+        </ol>
+
         <div class="bg-white rounded-2xl border border-border shadow-sm p-5 sm:p-8 mb-6">
             <div class="mb-6 pb-5 border-b border-border space-y-3">
                 <p class="text-xs uppercase tracking-wider text-secondary-text font-medium">{{ __('site.checkout.order_items') }} ({{ $lines->count() }})</p>
@@ -49,18 +58,18 @@
                 </div>
 
                 <fieldset>
-                    <legend class="block text-sm font-medium text-primary-text mb-3">Payment method</legend>
+                    <legend class="block text-sm font-medium text-primary-text mb-3">{{ __('site.checkout.payment_method') }}</legend>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @if($paystackEnabled)
                             <label class="relative flex cursor-pointer rounded-xl border border-border p-3.5 hover:border-primary/40 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
                                 <input type="radio" name="payment_method" value="paystack" x-model="paymentMethod" @checked(old('payment_method', $defaultPaymentMethod) === 'paystack') class="mt-1 text-primary focus:ring-primary" required>
-                                <span class="ml-3"><span class="block text-sm font-semibold text-dark">Paystack</span><span class="block text-xs text-secondary-text">Secure checkout in USD</span></span>
+                                <span class="ml-3"><span class="block text-sm font-semibold text-dark">Paystack</span><span class="block text-xs text-secondary-text">{{ __('site.checkout.paystack_desc') }}</span></span>
                             </label>
                         @endif
                         @if($networks !== [])
                             <label class="relative flex cursor-pointer rounded-xl border border-border p-3.5 hover:border-primary/40 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
                                 <input type="radio" name="payment_method" value="usdt" x-model="paymentMethod" @checked(old('payment_method', $defaultPaymentMethod) === 'usdt') class="mt-1 text-primary focus:ring-primary" required>
-                                <span class="ml-3"><span class="block text-sm font-semibold text-dark">USDT</span><span class="block text-xs text-secondary-text">Pay with a supported crypto network</span></span>
+                                <span class="ml-3"><span class="block text-sm font-semibold text-dark">USDT</span><span class="block text-xs text-secondary-text">{{ __('site.checkout.usdt_desc') }}</span></span>
                             </label>
                         @endif
                     </div>

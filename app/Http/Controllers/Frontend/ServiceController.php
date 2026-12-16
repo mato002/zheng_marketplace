@@ -166,6 +166,7 @@ class ServiceController extends Controller
         $service = Service::with([
             'category',
             'country',
+            'seller',
             'galleryImages',
             'reviews' => fn ($query) => $query->where('is_approved', true)->latest(),
         ])
@@ -185,17 +186,20 @@ class ServiceController extends Controller
 
     public function suggestions(Request $request)
     {
-        $query = $request->get('q', '');
-        
-        if (strlen($query) < 2) {
+        $query = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($query) < 2) {
             return response()->json(['suggestions' => []]);
         }
 
-        $suggestions = Service::where('status', 'active')
-            ->where('title', 'like', '%' . $query . '%')
-            ->pluck('title')
-            ->take(8)
-            ->toArray();
+        $suggestions = Service::query()
+            ->where('status', 'active')
+            ->where('title', 'like', '%'.mb_substr($query, 0, 80).'%')
+            ->select('title')
+            ->distinct()
+            ->orderBy('title')
+            ->limit(8)
+            ->pluck('title');
 
         return response()->json(['suggestions' => $suggestions]);
     }

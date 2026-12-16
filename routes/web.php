@@ -50,6 +50,9 @@ Route::get('/robots.txt', \App\Http\Controllers\Frontend\RobotsController::class
 Route::get('/sitemap.xml', [\App\Http\Controllers\Frontend\SitemapController::class, 'index'])->name('sitemap');
 
 Route::get('/services', [PublicServiceController::class, 'index'])->name('services.index');
+Route::get('/search/suggestions', [PublicServiceController::class, 'suggestions'])
+    ->middleware('throttle:60,1')
+    ->name('search.suggestions');
 Route::get('/services/{slug}', [PublicServiceController::class, 'show'])->name('services.show');
 Route::post('/services/{service}/reviews', [\App\Http\Controllers\Frontend\ReviewController::class, 'store'])->name('services.reviews.store');
 Route::post('/reviews/{review}/vote', [\App\Http\Controllers\Frontend\ReviewController::class, 'vote'])->name('reviews.vote');
