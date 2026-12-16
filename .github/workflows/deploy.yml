@@ -105,9 +105,9 @@ jobs:
         if [ "$missing" -ne 0 ]; then exit 1; fi
         HOOK_URL="${DEPLOY_HOOK_URL%/}"
         case "$HOOK_URL" in
-          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run) ;;
+          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run|https://zhengkyc.com/deploy-hook.php|https://www.zhengkyc.com/deploy-hook.php) ;;
           *)
-            echo "::error::DEPLOY_HOOK_URL must target https://zhengkyc.com/_deploy/run or https://www.zhengkyc.com/_deploy/run."
+            echo "::error::DEPLOY_HOOK_URL must target the ZhengKYC deploy endpoint."
             exit 1
             ;;
         esac
@@ -181,11 +181,16 @@ jobs:
         DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       run: |
         response_file="$RUNNER_TEMP/deploy-hook-response.json"
+        hook_url="${DEPLOY_HOOK_URL%/}"
+        case "$hook_url" in
+          */_deploy/run) hook_url="${hook_url%/_deploy/run}/deploy-hook.php" ;;
+        esac
+
         set +e
         http_status=$(curl --silent --show-error --max-time 180 \
           --output "$response_file" \
           --write-out '%{http_code}' \
-          --request POST "$DEPLOY_HOOK_URL" \
+          --request POST "$hook_url" \
           -H "Authorization: Bearer $DEPLOY_TOKEN" \
           -H "Accept: application/json")
         curl_status=$?
