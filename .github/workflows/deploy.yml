@@ -163,3 +163,23 @@ jobs:
         exclude: |
           hot
           storage
+
+    - name: Verify migration endpoint is installed
+      run: |
+        response_file="$RUNNER_TEMP/deploy-hook-probe.json"
+        set +e
+        http_status=$(curl --silent --show-error --location --max-redirs 3 --max-time 30 \
+          --output "$response_file" \
+          --write-out '%{http_code}' \
+          https://zhengkyc.com/deploy-hook.php)
+        curl_status=$?
+        set -e
+
+        if [ "$curl_status" -ne 0 ] || [ "$http_status" != "405" ] \
+          || ! jq -e '.error == "POST is required."' "$response_file" >/dev/null 2>&1; then
+          echo "::error::The uploaded migration endpoint is not reachable. Check the FTP app/public directories and confirm public/index.php and deploy-hook.php were uploaded."
+          if [ -s "$response_file" ]; then head -c 1000 "$response_file"; fi
+          exit 1
+        fi
+
+        echo "Migration endpoint is installed. Database migrations remain a separate workflow."
