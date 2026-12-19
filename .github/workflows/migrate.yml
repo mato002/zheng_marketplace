@@ -26,10 +26,10 @@ jobs:
         fi
         hook_url="${DEPLOY_HOOK_URL%/}"
         case "$hook_url" in
-          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run)
-            hook_url="${hook_url%/_deploy/run}/deploy-hook.php"
+          https://zhengkyc.com/_deploy/run|https://www.zhengkyc.com/_deploy/run) ;;
+          https://zhengkyc.com/deploy-hook.php|https://www.zhengkyc.com/deploy-hook.php)
+            hook_url="${hook_url%/deploy-hook.php}/_deploy/run"
             ;;
-          https://zhengkyc.com/deploy-hook.php|https://www.zhengkyc.com/deploy-hook.php) ;;
           *)
             echo "::error::DEPLOY_HOOK_URL must target the ZhengKYC deploy endpoint."
             exit 1

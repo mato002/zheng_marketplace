@@ -171,7 +171,7 @@ jobs:
         http_status=$(curl --silent --show-error --location --max-redirs 3 --max-time 30 \
           --output "$response_file" \
           --write-out '%{http_code}' \
-          https://zhengkyc.com/deploy-hook.php)
+          https://zhengkyc.com/_deploy/run)
         curl_status=$?
         set -e
 
